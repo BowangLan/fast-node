@@ -26,21 +26,21 @@ import {
   type FlowEdge,
   type FlowNode,
   type NodeRenderProps,
-} from "fast-node"
+} from "fast-node";
 
 type TaskData = {
-  label: string
-  status: "idle" | "running" | "done"
-}
+  label: string;
+  status: "idle" | "running" | "done";
+};
 
 const nextStatus: Record<TaskData["status"], TaskData["status"]> = {
   idle: "running",
   running: "done",
   done: "idle",
-}
+};
 
 function TaskRenderer({ node }: NodeRenderProps<TaskData>) {
-  const editor = useEditor()
+  const editor = useEditor();
   return (
     <div className="task-node" data-status={node.data.status}>
       <strong>{node.data.label}</strong>
@@ -49,20 +49,20 @@ function TaskRenderer({ node }: NodeRenderProps<TaskData>) {
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => {
           // replace-in-place pattern for now
-          editor.removeNodes([node.id])
+          editor.removeNodes([node.id]);
           editor.addNode({
             ...node,
             data: { ...node.data, status: nextStatus[node.data.status] },
-          })
+          });
         }}
       >
         Run
       </button>
     </div>
-  )
+  );
 }
 
-const TaskNode = defineNode<TaskData>({ kind: "task", render: TaskRenderer })
+const TaskNode = defineNode<TaskData>({ kind: "task", render: TaskRenderer });
 
 const initialNodes: FlowNode<TaskData>[] = [
   {
@@ -77,9 +77,9 @@ const initialNodes: FlowNode<TaskData>[] = [
     position: { x: 360, y: 80 },
     data: { label: "Test", status: "idle" },
   },
-]
+];
 
-const initialEdges: FlowEdge[] = [{ id: "e1", source: "t1", target: "t2" }]
+const initialEdges: FlowEdge[] = [{ id: "e1", source: "t1", target: "t2" }];
 
 export function App() {
   return (
@@ -90,7 +90,7 @@ export function App() {
         nodeKinds={{ task: TaskNode }}
       />
     </div>
-  )
+  );
 }
 ```
 

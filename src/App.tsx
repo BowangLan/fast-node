@@ -1,43 +1,69 @@
-import { useState } from "react";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
 import "./App.css";
-import { FastNode, type FlowEdge, type FlowNode } from "./lib";
-import { buildKnowledgeGraph } from "./knowledgeGraphDataset";
-
-const { nodes: initialNodes, edges: initialEdges } = buildKnowledgeGraph();
+import Index from "./routes/Index";
+import ExamplesIndex from "./routes/ExamplesIndex";
+import CustomNodeKind from "./routes/examples/CustomNodeKind";
+import ControlledFlow from "./routes/examples/ControlledFlow";
+import PaletteAndToolbar from "./routes/examples/PaletteAndToolbar";
+import Whiteboard from "./routes/examples/Whiteboard";
 
 export default function App() {
-  const [nodes, setNodes] = useState<FlowNode[]>(() => [...initialNodes]);
-  const [edges, setEdges] = useState<FlowEdge[]>(() => [...initialEdges]);
-
   return (
-    <div className="demo-app">
-      <Toolbar count={nodes.length} edgeCount={edges.length} />
-      <div className="demo-editor">
-        <FastNode
-          initialNodes={initialNodes}
-          initialEdges={initialEdges}
-          onNodesChange={setNodes}
-          onEdgesChange={setEdges}
-          theme="dark"
-        />
-      </div>
+    <div className="app-shell">
+      <Nav />
+      <main className="app-main">
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/examples" element={<ExamplesIndex />} />
+          <Route path="/examples/custom-node-kind" element={<CustomNodeKind />} />
+          <Route path="/examples/controlled-flow" element={<ControlledFlow />} />
+          <Route path="/examples/palette-and-toolbar" element={<PaletteAndToolbar />} />
+          <Route path="/examples/whiteboard" element={<Whiteboard />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
     </div>
   );
 }
 
-function Toolbar({ count, edgeCount }: { count: number; edgeCount: number }) {
+function Nav() {
   return (
-    <div className="demo-toolbar">
-      <strong>fast-node</strong>
-      <span className="demo-hint">
-        Knowledge graph — people, companies, technologies, concepts, papers (clustered layout) ·{" "}
-        {count} nodes · {edgeCount} labeled edges
-      </span>
-      <div className="demo-spacer" />
-      <span className="demo-hint">
-        drag = move · shift+click = additive · drag bg = box-select · space+drag = pan · ⌘Z / ⌘⇧Z ·
-        ⌫ = delete
-      </span>
+    <nav className="app-nav">
+      <Link to="/" className="app-nav__brand">
+        fast-node
+      </Link>
+      <NavLink
+        to="/"
+        end
+        className={({ isActive }) => (isActive ? "app-nav__link is-active" : "app-nav__link")}
+      >
+        Demo
+      </NavLink>
+      <NavLink
+        to="/examples"
+        className={({ isActive }) => (isActive ? "app-nav__link is-active" : "app-nav__link")}
+      >
+        Examples
+      </NavLink>
+      <a
+        href="https://github.com/anthropics/claude-code"
+        target="_blank"
+        rel="noreferrer"
+        className="app-nav__link app-nav__link--ghost"
+      >
+        Docs
+      </a>
+    </nav>
+  );
+}
+
+function NotFound() {
+  return (
+    <div style={{ padding: 24 }}>
+      <h1>404</h1>
+      <p>
+        <Link to="/">Back to demo</Link>
+      </p>
     </div>
   );
 }

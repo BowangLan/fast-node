@@ -56,13 +56,17 @@ function snapshot(s: FlowState): Snapshot {
   };
 }
 
-export const createFlowStore = (init?: { nodes?: FlowNode[]; edges?: FlowEdge[] }) => {
+export const createFlowStore = (init?: {
+  nodes?: FlowNode[];
+  edges?: FlowEdge[];
+  viewport?: Viewport;
+}) => {
   const history = new History();
   return create<FlowState>()(
     immer((set, get) => ({
       nodes: init?.nodes ?? [],
       edges: init?.edges ?? [],
-      viewport: initialViewport,
+      viewport: init?.viewport ?? initialViewport,
       interaction: { type: "idle" },
       sizes: {},
       _history: history,

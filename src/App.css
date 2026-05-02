@@ -1,8 +1,67 @@
-.demo-app {
+.app-shell {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100vh;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: #14171c;
+  border-bottom: 1px solid #2a2f38;
+  color: #e6e8ec;
+  font:
+    13px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  z-index: 10;
+}
+
+.app-nav__brand {
+  font-weight: 700;
+  color: #e6e8ec;
+  text-decoration: none;
+  margin-right: 16px;
+}
+
+.app-nav__link {
+  color: #9aa3b2;
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition:
+    background 80ms ease,
+    color 80ms ease;
+}
+.app-nav__link:hover {
+  background: #1a1d24;
+  color: #e6e8ec;
+}
+.app-nav__link.is-active {
+  background: #232730;
+  color: #e6e8ec;
+}
+.app-nav__link--ghost {
+  margin-left: auto;
+  opacity: 0.7;
+}
+
+.app-main {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* legacy demo classes used by the index demo */
+.demo-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
 }
 
 .demo-toolbar {
@@ -50,4 +109,69 @@
   flex: 1;
   position: relative;
   min-height: 0;
+}
+
+/* examples index */
+.examples-index {
+  padding: 32px;
+  max-width: 960px;
+  margin: 0 auto;
+  color: #e6e8ec;
+  font:
+    14px/1.5 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.examples-header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 600;
+}
+.examples-header p {
+  margin: 0 0 24px;
+  color: #9aa3b2;
+}
+
+.examples-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.examples-card {
+  display: block;
+  background: #1a1d24;
+  border: 1px solid #2a2f38;
+  border-radius: 10px;
+  padding: 16px;
+  text-decoration: none;
+  color: inherit;
+  transition:
+    border-color 80ms ease,
+    transform 80ms ease;
+}
+.examples-card:hover {
+  border-color: #4d9cff;
+  transform: translateY(-1px);
+}
+.examples-card h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.examples-card p {
+  margin: 0 0 12px;
+  color: #9aa3b2;
+  font-size: 13px;
+}
+.examples-card__cta {
+  font-size: 12px;
+  color: #4d9cff;
 }

@@ -17,54 +17,54 @@ All variables are prefixed `--fn-`.
 
 ### Background
 
-| Variable | What it does |
-|---|---|
-| `--fn-bg` | Editor background color |
+| Variable           | What it does             |
+| ------------------ | ------------------------ |
+| `--fn-bg`          | Editor background color  |
 | `--fn-bg-grid-dot` | Color of the dotted grid |
 
 ### Text
 
-| Variable | What it does |
-|---|---|
-| `--fn-fg` | Primary node text |
+| Variable        | What it does                               |
+| --------------- | ------------------------------------------ |
+| `--fn-fg`       | Primary node text                          |
 | `--fn-fg-muted` | Secondary text (descriptions, port labels) |
 
 ### Nodes
 
-| Variable | What it does |
-|---|---|
-| `--fn-node-bg` | Default node background |
-| `--fn-node-border` | Default node border |
-| `--fn-node-border-selected` | Border when selected |
-| `--fn-node-shadow` | Box-shadow value |
-| `--fn-node-radius` | Corner radius |
+| Variable                    | What it does            |
+| --------------------------- | ----------------------- |
+| `--fn-node-bg`              | Default node background |
+| `--fn-node-border`          | Default node border     |
+| `--fn-node-border-selected` | Border when selected    |
+| `--fn-node-shadow`          | Box-shadow value        |
+| `--fn-node-radius`          | Corner radius           |
 
 ### Ports
 
-| Variable | What it does |
-|---|---|
-| `--fn-port-bg` | Port disc fill |
+| Variable           | What it does                                 |
+| ------------------ | -------------------------------------------- |
+| `--fn-port-bg`     | Port disc fill                               |
 | `--fn-port-border` | Port disc ring (typically matches editor bg) |
-| `--fn-port-size` | Port diameter in px |
+| `--fn-port-size`   | Port diameter in px                          |
 
 ### Edges
 
-| Variable | What it does |
-|---|---|
-| `--fn-edge-color` | Default stroke |
+| Variable             | What it does         |
+| -------------------- | -------------------- |
+| `--fn-edge-color`    | Default stroke       |
 | `--fn-edge-selected` | Stroke when selected |
 
 ### Selection
 
-| Variable | What it does |
-|---|---|
-| `--fn-selection-bg` | Box-select fill |
+| Variable                | What it does      |
+| ----------------------- | ----------------- |
+| `--fn-selection-bg`     | Box-select fill   |
 | `--fn-selection-border` | Box-select border |
 
 ### Sticky notes
 
-| Variable | What it does |
-|---|---|
+| Variable         | What it does      |
+| ---------------- | ----------------- |
 | `--fn-sticky-bg` | Sticky background |
 | `--fn-sticky-fg` | Sticky text color |
 
@@ -117,11 +117,7 @@ This is a known limitation — being fixed in v1 by reading variables from the e
 
 ```tsx
 function TaggedNode({ node }: NodeRenderProps<{ tag: string; tint?: string }>) {
-  return (
-    <div style={node.data.tint ? { background: node.data.tint } : undefined}>
-      ...
-    </div>
-  )
+  return <div style={node.data.tint ? { background: node.data.tint } : undefined}>...</div>;
 }
 ```
 

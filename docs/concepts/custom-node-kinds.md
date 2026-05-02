@@ -5,12 +5,12 @@ The two built-in kinds (`default`, `sticky`) cover a lot, but most real apps wan
 ## Define a kind
 
 ```tsx
-import { defineNode, type NodeRenderProps } from "fast-node"
+import { defineNode, type NodeRenderProps } from "fast-node";
 
 type ProcessData = {
-  label: string
-  status: "idle" | "running" | "done" | "error"
-}
+  label: string;
+  status: "idle" | "running" | "done" | "error";
+};
 
 const ProcessNode = defineNode<ProcessData>({
   kind: "process",
@@ -20,7 +20,7 @@ const ProcessNode = defineNode<ProcessData>({
       <small>{node.data.status}</small>
     </div>
   ),
-})
+});
 ```
 
 `defineNode` is just a typed identity helper — it doesn't register anything yet. It exists so TypeScript binds your `data` shape end-to-end.
@@ -30,7 +30,7 @@ const ProcessNode = defineNode<ProcessData>({
 Pass a registry to `<FastNode />`:
 
 ```tsx
-import { FastNode } from "fast-node"
+import { FastNode } from "fast-node";
 
 <FastNode
   initialNodes={nodes}
@@ -38,7 +38,7 @@ import { FastNode } from "fast-node"
   nodeKinds={{
     process: ProcessNode,
   }}
-/>
+/>;
 ```
 
 `nodeKinds` is merged onto the built-in registry — `default` and `sticky` are still available unless you overwrite them.
@@ -55,18 +55,14 @@ const nodes: FlowNode<ProcessData>[] = [
     position: { x: 0, y: 0 },
     data: { label: "Build", status: "idle" },
   },
-]
+];
 ```
 
 ## Anatomy of a renderer
 
 ```tsx
 function ProcessRenderer({ node, selected }: NodeRenderProps<ProcessData>) {
-  return (
-    <div className={selected ? "is-selected" : ""}>
-      ...
-    </div>
-  )
+  return <div className={selected ? "is-selected" : ""}>...</div>;
 }
 ```
 
@@ -117,14 +113,13 @@ function ProcessRenderer({ node }: NodeRenderProps<ProcessData>) {
           key={p.id}
           className={`fn-port fn-port--${p.direction === "in" ? "in" : "out"}`}
           style={{
-            top: p.side === "top" || p.side === "bottom"
-              ? undefined
-              : `${(p.offset ?? 0.5) * 100}%`,
+            top:
+              p.side === "top" || p.side === "bottom" ? undefined : `${(p.offset ?? 0.5) * 100}%`,
           }}
         />
       ))}
     </div>
-  )
+  );
 }
 ```
 
@@ -146,7 +141,7 @@ Read state via `useEditor()` (or write directly to the store via `useFlowStore()
 
 ```tsx
 function CounterNode({ node }: NodeRenderProps<{ count: number }>) {
-  const editor = useEditor()
+  const editor = useEditor();
   return (
     <button
       onPointerDown={(e) => e.stopPropagation()}
@@ -161,7 +156,7 @@ function CounterNode({ node }: NodeRenderProps<{ count: number }>) {
     >
       +
     </button>
-  )
+  );
 }
 ```
 

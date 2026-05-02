@@ -15,7 +15,7 @@ Peer dependencies: `react@^19`, `react-dom@^19`.
 ## Minimal example
 
 ```tsx
-import { FastNode, type FlowEdge, type FlowNode } from "fast-node"
+import { FastNode, type FlowEdge, type FlowNode } from "fast-node";
 
 const nodes: FlowNode[] = [
   {
@@ -30,16 +30,16 @@ const nodes: FlowNode[] = [
     position: { x: 360, y: 120 },
     data: { label: "Sink" },
   },
-]
+];
 
-const edges: FlowEdge[] = [{ id: "e1", source: "a", target: "b" }]
+const edges: FlowEdge[] = [{ id: "e1", source: "a", target: "b" }];
 
 export function App() {
   return (
     <div style={{ width: "100%", height: "100vh" }}>
       <FastNode initialNodes={nodes} initialEdges={edges} theme="dark" />
     </div>
-  )
+  );
 }
 ```
 
@@ -62,19 +62,21 @@ For a full-window editor, give `html`, `body`, and `#root` a height of `100%` an
 Inside the tree rendered by `<FastNode />`, hooks let you read state and call commands:
 
 ```tsx
-import { useNodes, useSelection, useEditor } from "fast-node"
+import { useNodes, useSelection, useEditor } from "fast-node";
 
 function Sidebar() {
-  const nodes = useNodes()
-  const sel = useSelection()
-  const editor = useEditor()
+  const nodes = useNodes();
+  const sel = useSelection();
+  const editor = useEditor();
 
   return (
     <aside>
-      <p>{nodes.length} nodes — {sel.nodeIds.length} selected</p>
+      <p>
+        {nodes.length} nodes — {sel.nodeIds.length} selected
+      </p>
       <button onClick={() => editor.undo()}>Undo</button>
     </aside>
-  )
+  );
 }
 ```
 

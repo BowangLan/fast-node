@@ -25,21 +25,23 @@ Today, `<FastNode />` doesn't accept children. The recommended workaround is to 
 Render toolbar + palette as DOM siblings of the editor. Use `onNodesChange` / `onEdgesChange` to keep counters in sync, and a ref to the editor to call imperative methods.
 
 ```tsx
-import { useState } from "react"
-import { FastNode, type FlowEdge, type FlowNode } from "fast-node"
+import { useState } from "react";
+import { FastNode, type FlowEdge, type FlowNode } from "fast-node";
 
 const seedNodes: FlowNode[] = [
   { id: "a", kind: "default", position: { x: 80, y: 80 }, data: { label: "Start" } },
-]
+];
 
 export function App() {
-  const [nodes, setNodes] = useState<FlowNode[]>(seedNodes)
-  const [edges, setEdges] = useState<FlowEdge[]>([])
+  const [nodes, setNodes] = useState<FlowNode[]>(seedNodes);
+  const [edges, setEdges] = useState<FlowEdge[]>([]);
 
   return (
     <div className="shell">
       <header className="toolbar">
-        <span>{nodes.length} nodes / {edges.length} edges</span>
+        <span>
+          {nodes.length} nodes / {edges.length} edges
+        </span>
       </header>
       <div className="body">
         <aside className="palette">
@@ -57,7 +59,7 @@ export function App() {
         </main>
       </div>
     </div>
-  )
+  );
 }
 
 function makeBox(nodes: FlowNode[]): FlowNode {
@@ -66,7 +68,7 @@ function makeBox(nodes: FlowNode[]): FlowNode {
     kind: "default",
     position: { x: 240 + nodes.length * 30, y: 200 + nodes.length * 30 },
     data: { label: `Box ${nodes.length + 1}` },
-  }
+  };
 }
 
 function makeNote(nodes: FlowNode[]): FlowNode {
@@ -75,7 +77,7 @@ function makeNote(nodes: FlowNode[]): FlowNode {
     kind: "sticky",
     position: { x: 320 + nodes.length * 30, y: 280 + nodes.length * 30 },
     data: { text: "" },
-  }
+  };
 }
 ```
 

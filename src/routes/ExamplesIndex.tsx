@@ -1,0 +1,46 @@
+import { Link } from "react-router-dom";
+
+const EXAMPLES = [
+  {
+    slug: "custom-node-kind",
+    title: "Custom node kind",
+    blurb: "A 'task' node with a status badge that advances when you click Run.",
+  },
+  {
+    slug: "controlled-flow",
+    title: "Controlled flow",
+    blurb: "Sync the editor state to outside storage and reload from a saved doc.",
+  },
+  {
+    slug: "palette-and-toolbar",
+    title: "Palette + toolbar",
+    blurb: "A shell with a left palette to add nodes and a top toolbar.",
+  },
+  {
+    slug: "whiteboard",
+    title: "Sticky-note whiteboard",
+    blurb: "Light theme, just sticky notes — pan, drag, and type.",
+  },
+];
+
+export default function ExamplesIndex() {
+  return (
+    <div className="examples-index">
+      <header className="examples-header">
+        <h1>Examples</h1>
+        <p>Each route is a self-contained component — copy and adapt.</p>
+      </header>
+      <ul className="examples-list">
+        {EXAMPLES.map((ex) => (
+          <li key={ex.slug}>
+            <Link to={`/examples/${ex.slug}`} className="examples-card">
+              <h2>{ex.title}</h2>
+              <p>{ex.blurb}</p>
+              <span className="examples-card__cta">Open →</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

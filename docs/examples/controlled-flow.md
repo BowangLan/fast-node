@@ -15,45 +15,51 @@ This stays fast (no per-frame round-trips) and lets you save / restore freely.
 ## Code
 
 ```tsx
-import { useEffect, useMemo, useState } from "react"
-import { FastNode, type FlowEdge, type FlowNode } from "fast-node"
+import { useEffect, useMemo, useState } from "react";
+import { FastNode, type FlowEdge, type FlowNode } from "fast-node";
 
-type Doc = { nodes: FlowNode[]; edges: FlowEdge[]; revision: number }
+type Doc = { nodes: FlowNode[]; edges: FlowEdge[]; revision: number };
 
 export function ControlledEditor({
   loadDoc,
   saveDoc,
 }: {
-  loadDoc: () => Promise<Doc>
-  saveDoc: (doc: Omit<Doc, "revision">) => Promise<void>
+  loadDoc: () => Promise<Doc>;
+  saveDoc: (doc: Omit<Doc, "revision">) => Promise<void>;
 }) {
-  const [doc, setDoc] = useState<Doc | null>(null)
+  const [doc, setDoc] = useState<Doc | null>(null);
 
   useEffect(() => {
-    loadDoc().then(setDoc)
-  }, [loadDoc])
+    loadDoc().then(setDoc);
+  }, [loadDoc]);
 
-  if (!doc) return <p>Loading…</p>
+  if (!doc) return <p>Loading…</p>;
 
   return (
     <div style={{ width: "100%", height: "100vh" }}>
       <FastNode
-        key={doc.revision}                    // force remount when revision changes
+        key={doc.revision} // force remount when revision changes
         initialNodes={doc.nodes}
         initialEdges={doc.edges}
         onNodesChange={(nodes) => save(saveDoc, { nodes, edges: doc.edges })}
         onEdgesChange={(edges) => save(saveDoc, { nodes: doc.nodes, edges })}
       />
     </div>
-  )
+  );
 }
 
 // debounce save calls
-const debounceMap = new WeakMap<Function, number>()
-function save(fn: (doc: { nodes: FlowNode[]; edges: FlowEdge[] }) => unknown, doc: { nodes: FlowNode[]; edges: FlowEdge[] }) {
-  const prev = debounceMap.get(fn)
-  if (prev) clearTimeout(prev)
-  debounceMap.set(fn, window.setTimeout(() => fn(doc), 400))
+const debounceMap = new WeakMap<Function, number>();
+function save(
+  fn: (doc: { nodes: FlowNode[]; edges: FlowEdge[] }) => unknown,
+  doc: { nodes: FlowNode[]; edges: FlowEdge[] },
+) {
+  const prev = debounceMap.get(fn);
+  if (prev) clearTimeout(prev);
+  debounceMap.set(
+    fn,
+    window.setTimeout(() => fn(doc), 400),
+  );
 }
 ```
 
@@ -61,12 +67,12 @@ function save(fn: (doc: { nodes: FlowNode[]; edges: FlowEdge[] }) => unknown, do
 
 There are three things you might want to do from outside:
 
-| Outside intent | How to do it |
-|---|---|
-| Provide initial graph | `initialNodes` / `initialEdges` |
-| Save user edits | `onNodesChange` / `onEdgesChange` (debounced) |
-| Replace the graph entirely (load a different doc) | Change `key` to force remount |
-| Apply a small programmatic edit (add a node) | Render a child of `<FastNode />` that calls `useEditor().addNode(...)` |
+| Outside intent                                    | How to do it                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------- |
+| Provide initial graph                             | `initialNodes` / `initialEdges`                                        |
+| Save user edits                                   | `onNodesChange` / `onEdgesChange` (debounced)                          |
+| Replace the graph entirely (load a different doc) | Change `key` to force remount                                          |
+| Apply a small programmatic edit (add a node)      | Render a child of `<FastNode />` that calls `useEditor().addNode(...)` |
 
 ## Don't try to mirror state on every change
 

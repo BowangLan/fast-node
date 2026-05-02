@@ -6,18 +6,18 @@ A node is a positioned visual element with arbitrary `data` and a `kind` that de
 
 ```ts
 type FlowNode<TData = unknown> = {
-  id: string
-  kind: NodeKind            // "default" | "sticky" | string
-  position: { x: number; y: number }
-  data: TData
-  width?: number            // measured automatically, or override here
-  height?: number
-  selected?: boolean        // managed by the library
-  ports?: Port[]
-  parentId?: string         // reserved for grouping
-  draggable?: boolean       // default true
-  selectable?: boolean      // default true
-}
+  id: string;
+  kind: NodeKind; // "default" | "sticky" | string
+  position: { x: number; y: number };
+  data: TData;
+  width?: number; // measured automatically, or override here
+  height?: number;
+  selected?: boolean; // managed by the library
+  ports?: Port[];
+  parentId?: string; // reserved for grouping
+  draggable?: boolean; // default true
+  selectable?: boolean; // default true
+};
 ```
 
 `position` is in **world coordinates** (not screen pixels). The viewport transforms world to screen with pan + zoom.
@@ -43,9 +43,9 @@ A simple boxed node with a title, optional description, and one input port + one
 
 ```ts
 type DefaultNodeData = {
-  label?: string
-  description?: string
-}
+  label?: string;
+  description?: string;
+};
 ```
 
 ### `sticky`
@@ -65,9 +65,9 @@ A note with editable text. Text edits go through the store but are not pushed to
 
 ```ts
 type StickyNodeData = {
-  text?: string
-  color?: string  // CSS color, overrides --fn-sticky-bg
-}
+  text?: string;
+  color?: string; // CSS color, overrides --fn-sticky-bg
+};
 ```
 
 ## Anatomy of a custom node
@@ -76,16 +76,16 @@ Every node renderer receives a strongly-typed component:
 
 ```ts
 type NodeRenderProps<TData> = {
-  node: FlowNode<TData>
-  selected: boolean
-}
+  node: FlowNode<TData>;
+  selected: boolean;
+};
 ```
 
 Render whatever React you want inside. The library handles selection rings, drag, and positioning for you.
 
 ```tsx
 function MyNode({ node }: NodeRenderProps<{ count: number }>) {
-  return <div>Count: {node.data.count}</div>
+  return <div>Count: {node.data.count}</div>;
 }
 ```
 

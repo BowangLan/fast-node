@@ -44,21 +44,21 @@ function Sidebar() {
 
 ```ts
 type EditorApi = {
-  addNode(node: FlowNode): void
-  removeNodes(ids: string[]): void
-  addEdge(edge: FlowEdge): void
-  removeEdges(ids: string[]): void
-  connect(c: Connection): void          // adds an edge if both sides exist
-  selectNodes(ids: string[], additive?: boolean): void
-  selectAll(): void
-  clearSelection(): void
-  undo(): void
-  redo(): void
-  canUndo(): boolean
-  canRedo(): boolean
-  setViewport(v: { x: number; y: number; zoom: number }): void
-  panTo(target: { x: number; y: number }): void
-}
+  addNode(node: FlowNode): void;
+  removeNodes(ids: string[]): void;
+  addEdge(edge: FlowEdge): void;
+  removeEdges(ids: string[]): void;
+  connect(c: Connection): void; // adds an edge if both sides exist
+  selectNodes(ids: string[], additive?: boolean): void;
+  selectAll(): void;
+  clearSelection(): void;
+  undo(): void;
+  redo(): void;
+  canUndo(): boolean;
+  canRedo(): boolean;
+  setViewport(v: { x: number; y: number; zoom: number }): void;
+  panTo(target: { x: number; y: number }): void;
+};
 ```
 
 Every mutating method is undoable except selection changes (selection is excluded from history to match Figma's behavior).

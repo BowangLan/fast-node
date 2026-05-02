@@ -4,31 +4,31 @@ The interaction model is Figma-inspired: pointer-and-key shortcuts that feel nat
 
 ## Pointer
 
-| Action | Result |
-|---|---|
-| Click empty area | Clear selection |
-| Click node | Select that node only |
-| Shift + click node | Toggle node in selection |
-| Drag empty area | Box-select |
-| Shift + drag empty area | Box-select additive |
-| Drag node | Move all selected nodes |
-| Two-finger trackpad scroll | Pan |
+| Action                             | Result                    |
+| ---------------------------------- | ------------------------- |
+| Click empty area                   | Clear selection           |
+| Click node                         | Select that node only     |
+| Shift + click node                 | Toggle node in selection  |
+| Drag empty area                    | Box-select                |
+| Shift + drag empty area            | Box-select additive       |
+| Drag node                          | Move all selected nodes   |
+| Two-finger trackpad scroll         | Pan                       |
 | Pinch on trackpad / `ctrl` + wheel | Zoom (pivot under cursor) |
-| Middle-mouse drag | Pan |
-| `space` + drag | Pan |
+| Middle-mouse drag                  | Pan                       |
+| `space` + drag                     | Pan                       |
 
 Drag has a 3-pixel threshold — small jitters on click won't trigger a drag.
 
 ## Keyboard
 
-| Key | Action |
-|---|---|
-| `⌘Z` / `ctrl+Z` | Undo |
-| `⌘⇧Z` / `ctrl+shift+Z` | Redo |
-| `⌘A` / `ctrl+A` | Select all nodes |
+| Key                    | Action                                           |
+| ---------------------- | ------------------------------------------------ |
+| `⌘Z` / `ctrl+Z`        | Undo                                             |
+| `⌘⇧Z` / `ctrl+shift+Z` | Redo                                             |
+| `⌘A` / `ctrl+A`        | Select all nodes                                 |
 | `delete` / `backspace` | Delete selected nodes (and their attached edges) |
-| `escape` | Clear selection |
-| `space` (hold) | Pan mode |
+| `escape`               | Clear selection                                  |
+| `space` (hold)         | Pan mode                                         |
 
 Keyboard handlers are attached to `window` and ignore events whose target is inside an `<input>`, `<textarea>`, or `contentEditable` element — so typing in a sticky note's text field won't trigger undo or delete.
 
@@ -52,18 +52,18 @@ The default key handlers are baked into `Viewport`. To override or extend, attac
 
 ```tsx
 function Shortcuts() {
-  const editor = useEditor()
+  const editor = useEditor();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "d" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
+        e.preventDefault();
         // duplicate selected
       }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [editor])
-  return null
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editor]);
+  return null;
 }
 ```
 

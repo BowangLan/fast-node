@@ -6,16 +6,16 @@ An edge connects two nodes. Edges are rendered to a single canvas in screen spac
 
 ```ts
 type FlowEdge = {
-  id: string
-  source: string            // node id
-  target: string            // node id
-  sourcePort?: string       // port id on source node
-  targetPort?: string       // port id on target node
-  kind?: "bezier" | "step" | "straight"  // default "bezier"
-  selected?: boolean
-  label?: string            // reserved
-  data?: unknown
-}
+  id: string;
+  source: string; // node id
+  target: string; // node id
+  sourcePort?: string; // port id on source node
+  targetPort?: string; // port id on target node
+  kind?: "bezier" | "step" | "straight"; // default "bezier"
+  selected?: boolean;
+  label?: string; // reserved
+  data?: unknown;
+};
 ```
 
 If `sourcePort` / `targetPort` are omitted, the edge connects from the right side of the source node to the left side of the target node.
@@ -30,13 +30,13 @@ A port is an attachment point on a node. Ports live on `FlowNode.ports` and are 
 
 ```ts
 type Port = {
-  id: string
-  side: "top" | "right" | "bottom" | "left"
-  offset?: number          // 0..1 along the side, default 0.5
-  type?: string            // arbitrary type tag for connection rules
-  direction: "in" | "out"  // accept incoming, or produce outgoing
-  label?: string
-}
+  id: string;
+  side: "top" | "right" | "bottom" | "left";
+  offset?: number; // 0..1 along the side, default 0.5
+  type?: string; // arbitrary type tag for connection rules
+  direction: "in" | "out"; // accept incoming, or produce outgoing
+  label?: string;
+};
 ```
 
 Example: a node with two outputs:
