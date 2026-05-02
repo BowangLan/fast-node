@@ -98,7 +98,8 @@ export function Viewport({ children }: { children: ReactNode }) {
     const wantPan = spaceHeldRef.current || isMiddle;
 
     rootRef.current?.setPointerCapture(ev.pointerId);
-    const screen = { x: ev.clientX, y: ev.clientY };
+    const rect = rootRef.current!.getBoundingClientRect();
+    const screen = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
 
     if (nodeEl && !wantPan) {
       pendingRef.current = {
@@ -124,7 +125,8 @@ export function Viewport({ children }: { children: ReactNode }) {
   const onPointerMove = (ev: RPointerEvent<HTMLDivElement>) => {
     const pend = pendingRef.current;
     if (!pend || pend.pointerId !== ev.pointerId) return;
-    const screen = { x: ev.clientX, y: ev.clientY };
+    const rect = rootRef.current!.getBoundingClientRect();
+    const screen = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     const dx = screen.x - pend.start.x;
     const dy = screen.y - pend.start.y;
 
@@ -219,15 +221,10 @@ export function Viewport({ children }: { children: ReactNode }) {
         }
       }
     } else if (s.interaction.type === "selecting") {
-      // resolve box select
+      // resolve box select (start/current already root-relative)
       const m = s.interaction;
-      const root = rootRef.current!;
-      const rect = root.getBoundingClientRect();
-      const a = screenToWorld({ x: m.start.x - rect.left, y: m.start.y - rect.top }, s.viewport);
-      const b = screenToWorld(
-        { x: m.current.x - rect.left, y: m.current.y - rect.top },
-        s.viewport,
-      );
+      const a = screenToWorld(m.start, s.viewport);
+      const b = screenToWorld(m.current, s.viewport);
       const x0 = Math.min(a.x, b.x);
       const y0 = Math.min(a.y, b.y);
       const x1 = Math.max(a.x, b.x);

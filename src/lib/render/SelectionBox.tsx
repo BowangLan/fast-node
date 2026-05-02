@@ -12,7 +12,7 @@ export function SelectionBox() {
     <div
       className="fn-selection-box"
       style={{
-        position: "fixed",
+        position: "absolute",
         left: x,
         top: y,
         width: w,
