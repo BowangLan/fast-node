@@ -7,6 +7,7 @@ import { Controls } from "./Controls";
 import type { ContextMenuConfig } from "./ContextMenu";
 import { EdgeLayer } from "./EdgeLayer";
 import { NodeLayer } from "./NodeLayer";
+import { DefaultNodeToolbarSlot } from "./NodeToolbar";
 import { Panel } from "./Panel";
 import { SelectionBox } from "./SelectionBox";
 import { StoreContext, ThemeContext } from "./context";
@@ -57,6 +58,14 @@ export type FastNodeProps = {
    * advanced consumers.
    */
   contextMenu?: ContextMenuConfig | false;
+  /**
+   * Render the default `<NodeToolbar/>` (Duplicate / Delete) anchored above
+   * the current selection. Default: `true`. Pass `false` to opt out, or
+   * mount `<NodeToolbar/>` as a child for custom placement / contents.
+   * Per-kind overrides via `defineNode({ renderToolbar })` apply
+   * automatically when the selection is uniform.
+   */
+  nodeToolbar?: boolean;
   /** subscribe to changes */
   onNodesChange?: (nodes: FlowNode[]) => void;
   onEdgesChange?: (edges: FlowEdge[]) => void;
@@ -74,6 +83,7 @@ export function FastNode({
   controls = false,
   panel = false,
   contextMenu,
+  nodeToolbar = true,
   onNodesChange,
   onEdgesChange,
 }: FastNodeProps) {
@@ -118,10 +128,11 @@ export function FastNode({
               </WorldLayer>
             </Viewport>
             <SelectionBox />
-            {(panel || controls || children) && (
+            {(panel || controls || nodeToolbar || children) && (
               <div className="fn-overlay">
                 {panel ? <Panel /> : null}
                 {controls ? <Controls /> : null}
+                {nodeToolbar ? <DefaultNodeToolbarSlot /> : null}
                 {children}
               </div>
             )}

@@ -6,6 +6,7 @@ import ConnectAndDelete from "./routes/examples/ConnectAndDelete";
 import ContextMenus from "./routes/examples/ContextMenus";
 import CustomNodeKind from "./routes/examples/CustomNodeKind";
 import ControlledFlow from "./routes/examples/ControlledFlow";
+import NodeToolbarExample from "./routes/examples/NodeToolbar";
 import PaletteAndToolbar from "./routes/examples/PaletteAndToolbar";
 import ShortcutsAndClipboard from "./routes/examples/ShortcutsAndClipboard";
 import ViewportControls from "./routes/examples/ViewportControls";
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/examples/context-menus" element={<ContextMenus />} />
           <Route path="/examples/custom-node-kind" element={<CustomNodeKind />} />
           <Route path="/examples/controlled-flow" element={<ControlledFlow />} />
+          <Route path="/examples/node-toolbar" element={<NodeToolbarExample />} />
           <Route path="/examples/palette-and-toolbar" element={<PaletteAndToolbar />} />
           <Route path="/examples/shortcuts-and-clipboard" element={<ShortcutsAndClipboard />} />
           <Route path="/examples/viewport-controls" element={<ViewportControls />} />

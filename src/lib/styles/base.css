@@ -346,6 +346,75 @@
   white-space: nowrap;
 }
 
+/* ------- Node toolbar (overlay-anchored, follows selection) ------- */
+
+.fn-node-toolbar {
+  /* `position: absolute` + left/top come from the component (computed each
+     frame from selection + viewport). The shell only owns visual layout. */
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--fn-node-bg);
+  border: 1px solid var(--fn-node-border);
+  border-radius: 8px;
+  box-shadow: var(--fn-node-shadow);
+  color: var(--fn-fg);
+  /* sits above panels (z=3) but below context menus (z=1000) */
+  z-index: 4;
+  font:
+    12px/1.2 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  /* keep crisp at small zooms — the chrome is screen-space, not world-space */
+  white-space: nowrap;
+}
+
+.fn-node-toolbar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    background 80ms ease,
+    border-color 80ms ease,
+    color 80ms ease;
+}
+.fn-node-toolbar__btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fn-fg) 10%, transparent);
+  border-color: var(--fn-node-border);
+}
+.fn-node-toolbar__btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--fn-fg) 16%, transparent);
+}
+.fn-node-toolbar__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.fn-node-toolbar__btn--danger:hover:not(:disabled) {
+  color: #f06;
+  border-color: color-mix(in srgb, #f06 60%, var(--fn-node-border));
+}
+.fn-node-toolbar__divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 3px 2px;
+  background: var(--fn-node-border);
+}
+
 /* ------- Context menu (portaled to <body>) ------- */
 
 /* Wrapper inherits theme tokens from `.fn-theme-*` so CSS vars resolve even

@@ -75,6 +75,17 @@ export type NodeDefinition<TData = unknown> = {
   render: React.ComponentType<NodeRenderProps<TData>>;
   defaults?: () => Partial<FlowNode<TData>>;
   ports?: (data: TData) => Port[];
+  /**
+   * Optional per-kind override for the floating `<NodeToolbar/>`. Receives
+   * the currently selected nodes (filtered to this kind by the toolbar) and
+   * the editor api, and returns whatever JSX should render inside the
+   * toolbar shell. Used only when every selected node is of this kind —
+   * mixed-kind selections always fall back to the default actions.
+   */
+  renderToolbar?: (ctx: {
+    nodes: FlowNode<TData>[];
+    editor: import("../hooks/useEditor").EditorApi;
+  }) => React.ReactNode;
 };
 
 export type NodeRenderProps<TData = unknown> = {

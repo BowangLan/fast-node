@@ -24,6 +24,12 @@ const EXAMPLES = [
     blurb: "Sync the editor state to outside storage and reload from a saved doc.",
   },
   {
+    slug: "node-toolbar",
+    title: "Node toolbar",
+    blurb:
+      "Floating Duplicate / Delete strip anchored above the selection — with a per-kind override (color swatches) for a sticky-style 'swatch' node.",
+  },
+  {
     slug: "palette-and-toolbar",
     title: "Palette + toolbar",
     blurb: "A shell with a left palette to add nodes and a top toolbar.",

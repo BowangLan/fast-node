@@ -5,6 +5,12 @@ export { Controls } from "./render/Controls";
 export type { ControlsPosition, ControlsProps } from "./render/Controls";
 export { Panel } from "./render/Panel";
 export type { PanelPosition, PanelProps } from "./render/Panel";
+export { NodeToolbar, anchorForBounds, pickKindOverride } from "./render/NodeToolbar";
+export type {
+  NodeToolbarContext,
+  NodeToolbarPlacement,
+  NodeToolbarProps,
+} from "./render/NodeToolbar";
 export {
   ContextMenu,
   clampToViewport,
