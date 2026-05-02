@@ -1,5 +1,13 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import {
+  type ClipboardPayload,
+  decodeClipboard,
+  encodeClipboard,
+  getMemoryClipboard,
+  rewritePayloadIds,
+  setMemoryClipboard,
+} from "./clipboard";
 import { History, type Snapshot } from "./history";
 import type { Connection, FlowEdge, FlowNode, Size, Viewport, XY } from "./types";
 
@@ -45,6 +53,20 @@ export type FlowState = {
   addEdge: (edge: FlowEdge) => void;
   removeEdges: (ids: string[]) => void;
   connect: (c: Connection) => void;
+
+  // ---- clipboard ----
+  /** Copy the current selection (nodes + internal edges) to the system
+   *  clipboard. Falls back to an in-memory store when the platform
+   *  clipboard is unavailable. Returns the captured payload (or null when
+   *  nothing is selected). */
+  copy: () => Promise<ClipboardPayload | null>;
+  /** Paste the most recent clipboard payload. Generates fresh ids,
+   *  preserves internal edges, drops edges with absent endpoints, and
+   *  selects the new nodes. Optionally offset positions. */
+  paste: (opts?: { offset?: XY }) => Promise<string[]>;
+  /** Copy current selection and paste with a small offset, in a single
+   *  history entry. */
+  duplicate: (opts?: { offset?: XY }) => Promise<string[]>;
 
   // ---- history ----
   undo: () => void;
@@ -221,6 +243,105 @@ export const createFlowStore = (init?: {
             });
           }),
         ),
+
+      copy: async () => {
+        const s = get();
+        const selectedIds = new Set(s.nodes.filter((n) => n.selected).map((n) => n.id));
+        if (selectedIds.size === 0) return null;
+        const nodes = s.nodes.filter((n) => selectedIds.has(n.id)).map((n) => structuredClone(n));
+        const edges = s.edges
+          .filter((e) => selectedIds.has(e.source) && selectedIds.has(e.target))
+          .map((e) => structuredClone(e));
+        const payload: ClipboardPayload = { nodes, edges };
+        const text = encodeClipboard(payload);
+        // Always seed the in-memory clipboard so paste works even when the
+        // navigator clipboard write fails (e.g. permission denied, insecure
+        // context, jsdom). Browser clipboard writes are best-effort.
+        setMemoryClipboard(payload);
+        try {
+          if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+          }
+        } catch {
+          // ignore — memory fallback already set
+        }
+        return payload;
+      },
+
+      paste: async ({ offset } = {}) => {
+        // Try the platform clipboard first, fall back to the in-memory copy.
+        let payload: ClipboardPayload | null = null;
+        try {
+          if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+            const text = await navigator.clipboard.readText();
+            payload = decodeClipboard(text);
+          }
+        } catch {
+          payload = null;
+        }
+        if (!payload) payload = getMemoryClipboard();
+        if (!payload || payload.nodes.length === 0) return [];
+
+        const rewritten = rewritePayloadIds(payload, {
+          offset: offset ?? { x: 24, y: 24 },
+          newId: () => `n_${Math.random().toString(36).slice(2, 10)}`,
+        });
+
+        get()._commit("paste", () => {
+          set((s) => {
+            for (const n of rewritten.nodes) s.nodes.push(n);
+            for (const e of rewritten.edges) s.edges.push(e);
+            // select the freshly pasted nodes; clear previous selection
+            const newIds = new Set(rewritten.nodes.map((n) => n.id));
+            for (const n of s.nodes) n.selected = newIds.has(n.id);
+            for (const e of s.edges) e.selected = false;
+          });
+        });
+
+        return rewritten.nodes.map((n) => n.id);
+      },
+
+      duplicate: async ({ offset } = {}) => {
+        // Snapshot the current selection synchronously so a concurrent
+        // selection change between copy and paste cannot corrupt the
+        // duplicate. Build the rewritten payload and commit in a single
+        // history entry — no clipboard round-trip.
+        const s = get();
+        const selectedIds = new Set(s.nodes.filter((n) => n.selected).map((n) => n.id));
+        if (selectedIds.size === 0) return [];
+        const nodes = s.nodes.filter((n) => selectedIds.has(n.id)).map((n) => structuredClone(n));
+        const edges = s.edges
+          .filter((e) => selectedIds.has(e.source) && selectedIds.has(e.target))
+          .map((e) => structuredClone(e));
+
+        const rewritten = rewritePayloadIds(
+          { nodes, edges },
+          {
+            offset: offset ?? { x: 24, y: 24 },
+            newId: () => `n_${Math.random().toString(36).slice(2, 10)}`,
+          },
+        );
+
+        get()._commit("duplicate", () => {
+          set((store) => {
+            for (const n of rewritten.nodes) store.nodes.push(n);
+            for (const e of rewritten.edges) store.edges.push(e);
+            const newIds = new Set(rewritten.nodes.map((n) => n.id));
+            for (const n of store.nodes) n.selected = newIds.has(n.id);
+            for (const e of store.edges) e.selected = false;
+          });
+        });
+
+        // Also seed the system clipboard in the background so a follow-up
+        // ⌘V in another tab gets the latest selection. Best-effort.
+        const payload: ClipboardPayload = { nodes, edges };
+        setMemoryClipboard(payload);
+        if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(encodeClipboard(payload)).catch(() => {});
+        }
+
+        return rewritten.nodes.map((n) => n.id);
+      },
 
       undo: () => {
         const snap = history.undo();

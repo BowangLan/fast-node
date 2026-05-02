@@ -23,6 +23,11 @@ const EXAMPLES = [
     blurb: "A shell with a left palette to add nodes and a top toolbar.",
   },
   {
+    slug: "shortcuts-and-clipboard",
+    title: "Shortcuts + clipboard",
+    blurb: "Default ⌘Z/⌘⇧Z/⌘A/⌘C/⌘V/⌘D/⌫/Esc bindings, with copy/paste/duplicate via useEditor.",
+  },
+  {
     slug: "whiteboard",
     title: "Sticky-note whiteboard",
     blurb: "Light theme, just sticky notes — pan, drag, and type.",

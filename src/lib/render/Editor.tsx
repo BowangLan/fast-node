@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { createFlowStore } from "../core/store";
 import type { FlowEdge, FlowNode, Viewport as ViewportState } from "../core/types";
+import { useHotkeys, type HotkeysOption } from "../hooks/useHotkeys";
 import { NodeRegistryContext, defaultRegistry, type NodeRegistry } from "../nodes/registry";
 import { EdgeLayer } from "./EdgeLayer";
 import { NodeLayer } from "./NodeLayer";
@@ -17,6 +18,19 @@ export type FastNodeProps = {
   nodeKinds?: NodeRegistry;
   className?: string;
   theme?: "light" | "dark";
+  /**
+   * Keyboard shortcuts surface. Defaults to the built-in map (undo/redo/
+   * select-all/copy/paste/duplicate/delete/escape). Pass `false` to disable
+   * all shortcuts, or an object to override individual bindings.
+   */
+  hotkeys?: HotkeysOption;
+  /**
+   * Optional children rendered inside the editor's StoreContext. Useful for
+   * toolbars, palettes, or panels that consume `useEditor`/`useSelection`
+   * alongside the canvas. Children are rendered as a sibling of the canvas
+   * `.fn-root` element so they sit outside the pannable surface.
+   */
+  children?: ReactNode;
   /** subscribe to changes */
   onNodesChange?: (nodes: FlowNode[]) => void;
   onEdgesChange?: (edges: FlowEdge[]) => void;
@@ -29,6 +43,8 @@ export function FastNode({
   nodeKinds,
   className,
   theme = "dark",
+  hotkeys = "default",
+  children,
   onNodesChange,
   onEdgesChange,
 }: FastNodeProps) {
@@ -63,6 +79,7 @@ export function FastNode({
   return (
     <StoreContext.Provider value={store}>
       <NodeRegistryContext.Provider value={registry}>
+        <HotkeyBridge hotkeys={hotkeys} />
         <div className={`fn-root fn-theme-${theme}${className ? ` ${className}` : ""}`}>
           <Viewport>
             <EdgeLayer />
@@ -71,8 +88,15 @@ export function FastNode({
             </WorldLayer>
           </Viewport>
           <SelectionBox />
+          {children ? <div className="fn-overlay">{children}</div> : null}
         </div>
       </NodeRegistryContext.Provider>
     </StoreContext.Provider>
   );
+}
+
+/** Render-only bridge so `useHotkeys` runs inside the StoreContext. */
+function HotkeyBridge({ hotkeys }: { hotkeys: HotkeysOption }) {
+  useHotkeys(hotkeys);
+  return null;
 }

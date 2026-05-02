@@ -1,4 +1,5 @@
 import { useFlowStore } from "../render/context";
+import type { ClipboardPayload } from "../core/clipboard";
 import type { Connection, FlowEdge, FlowNode, Viewport, XY } from "../core/types";
 
 export type EditorApi = {
@@ -11,6 +12,16 @@ export type EditorApi = {
   selectEdges: (ids: string[], additive?: boolean) => void;
   selectAll: () => void;
   clearSelection: () => void;
+  /** Copy the current selection to the system clipboard (with in-memory
+   *  fallback). Resolves to the captured payload, or null if nothing is
+   *  selected. */
+  copy: () => Promise<ClipboardPayload | null>;
+  /** Paste the most recent clipboard payload, rewriting ids and selecting
+   *  the new nodes. Resolves to the new node ids. */
+  paste: (opts?: { offset?: XY }) => Promise<string[]>;
+  /** Duplicate the current selection (offset by ~24px) in a single history
+   *  entry. Resolves to the new node ids. */
+  duplicate: (opts?: { offset?: XY }) => Promise<string[]>;
   undo: () => void;
   redo: () => void;
   canUndo: () => boolean;
@@ -31,6 +42,9 @@ export function useEditor(): EditorApi {
     selectEdges: (ids, additive) => store.getState().selectEdges(ids, additive),
     selectAll: () => store.getState().selectAll(),
     clearSelection: () => store.getState().clearSelection(),
+    copy: () => store.getState().copy(),
+    paste: (opts) => store.getState().paste(opts),
+    duplicate: (opts) => store.getState().duplicate(opts),
     undo: () => store.getState().undo(),
     redo: () => store.getState().redo(),
     canUndo: () => store.getState().canUndo(),

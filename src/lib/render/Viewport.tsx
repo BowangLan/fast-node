@@ -59,38 +59,18 @@ export function Viewport({ children }: { children: ReactNode }) {
     return () => el.removeEventListener("wheel", onWheel);
   }, [store]);
 
-  // keyboard: space pan, undo/redo, delete, select all
+  // keyboard: space-to-pan modifier only. Editor shortcuts (undo/redo/
+  // delete/select-all/escape/copy/paste/duplicate) live on the opt-in
+  // `useHotkeys()` hook wired through <FastNode hotkeys="default"/>.
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       const target = ev.target as HTMLElement | null;
       const inEditable =
         target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable;
       if (inEditable) return;
-
       if (ev.code === "Space" && !spaceHeldRef.current) {
         spaceHeldRef.current = true;
         document.body.style.cursor = "grab";
-        return;
-      }
-      const meta = ev.metaKey || ev.ctrlKey;
-      if (meta && ev.key.toLowerCase() === "z") {
-        ev.preventDefault();
-        if (ev.shiftKey) store.getState().redo();
-        else store.getState().undo();
-      } else if (meta && ev.key.toLowerCase() === "a") {
-        ev.preventDefault();
-        store.getState().selectAll();
-      } else if (ev.key === "Delete" || ev.key === "Backspace") {
-        const s = store.getState();
-        const selectedNodes = s.nodes.filter((n) => n.selected).map((n) => n.id);
-        const selectedEdges = s.edges.filter((e) => e.selected).map((e) => e.id);
-        if (selectedNodes.length) s.removeNodes(selectedNodes);
-        if (selectedEdges.length) s.removeEdges(selectedEdges);
-      } else if (ev.key === "Escape") {
-        const s = store.getState();
-        // also cancel an in-progress connection
-        if (s.interaction.type === "connecting") s.setInteraction({ type: "idle" });
-        s.clearSelection();
       }
     };
     const onKeyUp = (ev: KeyboardEvent) => {
@@ -105,7 +85,7 @@ export function Viewport({ children }: { children: ReactNode }) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [store]);
+  }, []);
 
   // pointer interaction
   const onPointerDown = (ev: RPointerEvent<HTMLDivElement>) => {

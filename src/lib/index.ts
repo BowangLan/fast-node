@@ -14,8 +14,16 @@ export { useEditor } from "./hooks/useEditor";
 export { useNodes } from "./hooks/useNodes";
 export { useEdges } from "./hooks/useEdges";
 export { useSelection } from "./hooks/useSelection";
+export {
+  useHotkeys,
+  defaultHotkeyMap,
+  eventToShortcut,
+  normalizeShortcut,
+} from "./hooks/useHotkeys";
 export type { EditorApi } from "./hooks/useEditor";
 export type { Selection } from "./hooks/useSelection";
+export type { HotkeyHandler, HotkeyMap, HotkeysOption } from "./hooks/useHotkeys";
+export type { ClipboardEnvelopeV1, ClipboardPayload } from "./core/clipboard";
 
 export type {
   Connection,

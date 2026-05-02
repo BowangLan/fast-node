@@ -78,6 +78,19 @@
   touch-action: none;
 }
 
+/* Overlay layer for `<FastNode>` children (toolbars, panels). Sits above the
+   canvas; pointer-events pass through by default so the canvas keeps panning
+   and selecting — overlay children must opt back in with `pointer-events: auto`. */
+.fn-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.fn-overlay > * {
+  pointer-events: auto;
+}
+
 .fn-grid {
   position: absolute;
   inset: 0;
