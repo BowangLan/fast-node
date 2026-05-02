@@ -1,0 +1,53 @@
+.demo-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+}
+
+.demo-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #14171c;
+  border-bottom: 1px solid #2a2f38;
+  color: #e6e8ec;
+  font:
+    13px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  z-index: 10;
+}
+
+.demo-toolbar button {
+  background: #1a1d24;
+  color: #e6e8ec;
+  border: 1px solid #2a2f38;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.demo-toolbar button:hover {
+  background: #232730;
+}
+.demo-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.demo-toolbar .demo-spacer {
+  flex: 1;
+}
+
+.demo-toolbar .demo-hint {
+  color: #9aa3b2;
+  font-size: 12px;
+}
+
+.demo-editor {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}

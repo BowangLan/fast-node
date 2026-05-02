@@ -1,0 +1,209 @@
+/* fast-node base styles + tokens
+   override --fn-* on .fn-root or :root to theme */
+
+.fn-theme-dark {
+  --fn-bg: #0f1115;
+  --fn-bg-grid-dot: #2a2f38;
+  --fn-fg: #e6e8ec;
+  --fn-fg-muted: #9aa3b2;
+
+  --fn-node-bg: #1a1d24;
+  --fn-node-border: #2a2f38;
+  --fn-node-border-selected: #4d9cff;
+  --fn-node-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --fn-node-radius: 10px;
+
+  --fn-port-bg: #4d9cff;
+  --fn-port-border: #0f1115;
+  --fn-port-size: 10px;
+
+  --fn-edge-color: #6b7280;
+  --fn-edge-selected: #4d9cff;
+
+  --fn-selection-bg: rgba(77, 156, 255, 0.12);
+  --fn-selection-border: #4d9cff;
+
+  --fn-sticky-bg: #f5d76e;
+  --fn-sticky-fg: #2a2410;
+}
+
+.fn-theme-light {
+  --fn-bg: #fafbfc;
+  --fn-bg-grid-dot: #d6dae0;
+  --fn-fg: #1a1d24;
+  --fn-fg-muted: #6b7280;
+
+  --fn-node-bg: #ffffff;
+  --fn-node-border: #d6dae0;
+  --fn-node-border-selected: #2563eb;
+  --fn-node-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.06);
+  --fn-node-radius: 10px;
+
+  --fn-port-bg: #2563eb;
+  --fn-port-border: #ffffff;
+  --fn-port-size: 10px;
+
+  --fn-edge-color: #9aa3b2;
+  --fn-edge-selected: #2563eb;
+
+  --fn-selection-bg: rgba(37, 99, 235, 0.08);
+  --fn-selection-border: #2563eb;
+
+  --fn-sticky-bg: #ffeaa7;
+  --fn-sticky-fg: #2a2410;
+}
+
+.fn-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--fn-bg);
+  color: var(--fn-fg);
+  overflow: hidden;
+  font:
+    13px/1.4 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout paint style;
+}
+
+.fn-viewport {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.fn-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--fn-bg-grid-dot) 1px, transparent 1px);
+  background-size: calc(20px * var(--fn-grid-zoom)) calc(20px * var(--fn-grid-zoom));
+  background-position: var(--fn-grid-offset-x) var(--fn-grid-offset-y);
+}
+
+.fn-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  /* children are positioned absolutely; world is just the transform anchor */
+}
+
+.fn-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fn-edges-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.fn-nodes {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.fn-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--fn-node-bg);
+  border: 1px solid var(--fn-node-border);
+  border-radius: var(--fn-node-radius);
+  box-shadow: var(--fn-node-shadow);
+  padding: 10px 12px;
+  min-width: 160px;
+  cursor: grab;
+  transition:
+    border-color 80ms ease,
+    box-shadow 80ms ease;
+}
+.fn-node:active {
+  cursor: grabbing;
+}
+.fn-node.is-selected {
+  border-color: var(--fn-node-border-selected);
+  box-shadow:
+    var(--fn-node-shadow),
+    0 0 0 2px color-mix(in srgb, var(--fn-node-border-selected) 30%, transparent);
+}
+
+.fn-default-node__title {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--fn-fg);
+  margin: 0;
+}
+.fn-default-node__desc {
+  font-size: 12px;
+  color: var(--fn-fg-muted);
+  margin-top: 4px;
+}
+
+.fn-port {
+  position: absolute;
+  width: var(--fn-port-size);
+  height: var(--fn-port-size);
+  border-radius: 50%;
+  background: var(--fn-port-bg);
+  border: 2px solid var(--fn-port-border);
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.fn-port--in {
+  left: calc(var(--fn-port-size) * -0.5 - 1px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.fn-port--out {
+  right: calc(var(--fn-port-size) * -0.5 - 1px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.fn-sticky-node {
+  background: var(--fn-sticky-bg);
+  color: var(--fn-sticky-fg);
+  border-radius: 4px;
+  padding: 8px;
+  width: 180px;
+  height: 140px;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.2);
+}
+.fn-sticky-node__text {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  resize: none;
+  outline: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.fn-node--sticky {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.fn-selection-box {
+  background: var(--fn-selection-bg);
+  border: 1px solid var(--fn-selection-border);
+  border-radius: 2px;
+  z-index: 1000;
+}
