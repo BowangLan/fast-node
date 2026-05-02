@@ -75,7 +75,8 @@ export function NodeToolbar({
 }: NodeToolbarProps) {
   const editor = useEditor();
   const registry = useNodeRegistry();
-  const selectedNodes = useFlow((s) => s.nodes.filter((n) => n.selected));
+  const nodes = useFlow((s) => s.nodes);
+  const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const sizes = useFlow((s) => s.sizes);
   const viewport = useFlow((s) => s.viewport);
   const interaction = useFlow((s) => s.interaction);
