@@ -66,6 +66,14 @@ Core interactions and missing primitives users hit on day one.
   - **Why:** `EditorApi` has only the basics; users want programmatic "fit content," "zoom to selection," "reset view," and a small on-canvas control panel.
   - **Scope:** add `editor.fitView()`, `zoomTo(rect)`, `center(id)`; ship a default `<Controls />` component (toggleable).
 
+- [ ] **Node toolbar** — **P1**
+  - **Why:** selection affordances without opening context menus or hunting shortcuts; matches Figma/Miro-style “do something with this node” patterns.
+  - **Scope:** anchored UI (above or beside selected node(s), multi-select aware); default actions (delete, duplicate when clipboard lands); `renderToolbar` / slot on node kinds; pointer + z-index so it stays usable while panning/zooming.
+
+- [ ] **Built-in global panel for common actions** — **P1**
+  - **Why:** first-run users need visible undo/redo, zoom level, fit-to-content, and optional toggles without every app rebuilding the same chrome.
+  - **Scope:** default `<Panel />` or region (corner strip / top bar), opt-in on `<FastNode>`; wires to store (`undo`/`redo`, selection summary, zoom in/out, `fitView` when API lands); slots for extra tools; complements optional `<Controls />` on the canvas.
+
 - [ ] **Minimap** — **P1**
   - **Why:** explicitly flagged in the v0 status block in `docs/README.md`.
   - **Scope:** SVG/canvas miniature mirroring nodes + viewport rect, click-to-pan, drag-to-pan.
