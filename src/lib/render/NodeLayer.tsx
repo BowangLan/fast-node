@@ -22,7 +22,23 @@ const NodeView = memo(function NodeView({ id }: { id: string }) {
   const registry = useNodeRegistry();
   // immer preserves refs for untouched nodes, so this only re-renders when this node changes
   const node = useFlow((s) => s.nodes.find((n) => n.id === id));
-  const interaction = useFlow((s) => s.interaction);
+  // Subscribe only to the slice of interaction state that affects this
+  // node's render. Other modes (idle/panning/dragging/selecting) don't
+  // touch port styling, so we collapse them to `null` and let useShallow
+  // bail out — otherwise every interaction transition (including the
+  // setInteraction({type:'idle'}) that fires on every click) re-renders
+  // every NodeView.
+  const conn = useFlow(
+    useShallow((s) => {
+      if (s.interaction.type !== "connecting") return null;
+      const i = s.interaction;
+      return {
+        isFromThis: i.source === id,
+        sourcePort: i.sourcePort,
+        sourceType: i.sourceType,
+      };
+    }),
+  );
 
   useEffect(() => {
     const el = ref.current;
@@ -44,19 +60,16 @@ const NodeView = memo(function NodeView({ id }: { id: string }) {
 
   // determine which target ports are valid drops while connecting
   let validTargetIds: Set<string> | null = null;
-  let isConnectingFromThis = false;
-  if (interaction.type === "connecting") {
-    isConnectingFromThis = interaction.source === id;
-    if (!isConnectingFromThis) {
-      validTargetIds = new Set();
-      const sourceType = interaction.sourceType;
-      for (const p of ports) {
-        if (p.direction !== "in") continue;
-        if (sourceType && p.type && sourceType !== p.type) continue;
-        if (sourceType && !p.type) continue;
-        if (!sourceType && p.type) continue;
-        validTargetIds.add(p.id);
-      }
+  const isConnectingFromThis = !!conn?.isFromThis;
+  if (conn && !isConnectingFromThis) {
+    validTargetIds = new Set();
+    const sourceType = conn.sourceType;
+    for (const p of ports) {
+      if (p.direction !== "in") continue;
+      if (sourceType && p.type && sourceType !== p.type) continue;
+      if (sourceType && !p.type) continue;
+      if (!sourceType && p.type) continue;
+      validTargetIds.add(p.id);
     }
   }
 
@@ -75,12 +88,8 @@ const NodeView = memo(function NodeView({ id }: { id: string }) {
           key={p.id}
           nodeId={node.id}
           port={p}
-          isConnecting={interaction.type === "connecting"}
-          isSource={
-            isConnectingFromThis &&
-            interaction.type === "connecting" &&
-            interaction.sourcePort === p.id
-          }
+          isConnecting={!!conn}
+          isSource={isConnectingFromThis && conn?.sourcePort === p.id}
           isValidTarget={!!validTargetIds && validTargetIds.has(p.id)}
         />
       ))}

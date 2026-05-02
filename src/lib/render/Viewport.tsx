@@ -16,7 +16,6 @@ import {
   normalizeGridSize,
   portPosition,
   screenToWorld,
-  sideAxis,
   snapDelta,
   zoomAt,
 } from "../core/geometry";
@@ -440,7 +439,10 @@ export function Viewport({
       if (edgeIds.length) s.selectEdges(edgeIds, true);
     }
 
-    s.setInteraction({ type: "idle" });
+    // Avoid creating a fresh interaction reference on click-without-drag —
+    // it was already idle, and writing it again wakes every subscriber
+    // (notably any node still subscribed to s.interaction).
+    if (s.interaction.type !== "idle") s.setInteraction({ type: "idle" });
     if (s.activeGuides.length) s.setActiveGuides([]);
   };
 
@@ -689,8 +691,8 @@ function endpointsFor(
   const tr = nodeRect(dst);
   const a = sPort ? portPosition(src, sPort) : { x: sr.x + sr.width, y: sr.y + sr.height / 2 };
   const b = tPort ? portPosition(dst, tPort) : { x: tr.x, y: tr.y + tr.height / 2 };
-  const aSide = sPort ? sideAxis(sPort.side) : "h";
-  const bSide = tPort ? sideAxis(tPort.side) : "h";
+  const aSide: Port["side"] = sPort ? sPort.side : "right";
+  const bSide: Port["side"] = tPort ? tPort.side : "left";
   return { a, b, aSide, bSide } as const;
 }
 

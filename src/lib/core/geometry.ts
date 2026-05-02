@@ -181,19 +181,35 @@ export function portPosition(
   }
 }
 
-/** cubic bezier control points for an edge between two world points */
-export function bezierPath(a: XY, aSide: "h" | "v", b: XY, bSide: "h" | "v"): string {
+/** Unit outward vector for a port side ("right" -> +x, "top" -> -y, etc.). */
+function sideVector(side: Port["side"]): XY {
+  switch (side) {
+    case "right":
+      return { x: 1, y: 0 };
+    case "left":
+      return { x: -1, y: 0 };
+    case "bottom":
+      return { x: 0, y: 1 };
+    case "top":
+      return { x: 0, y: -1 };
+  }
+}
+
+/** Control-arm length for a bezier. Uses the dominant axis distance, but
+ *  borrows from the perpendicular axis when nodes are stacked off the port's
+ *  natural direction so the curve still has a visible bow. */
+function controlOffset(a: XY, aSide: Port["side"], b: XY, bSide: Port["side"]): number {
   const dx = Math.abs(b.x - a.x);
   const dy = Math.abs(b.y - a.y);
-  const k = Math.max(40, (aSide === "h" ? dx : dy) * 0.5);
-  const c1 =
-    aSide === "h"
-      ? { x: a.x + Math.sign(b.x - a.x) * k, y: a.y }
-      : { x: a.x, y: a.y + Math.sign(b.y - a.y) * k };
-  const c2 =
-    bSide === "h"
-      ? { x: b.x - Math.sign(b.x - a.x) * k, y: b.y }
-      : { x: b.x, y: b.y - Math.sign(b.y - a.y) * k };
+  const horizontal = aSide === "left" || aSide === "right" || bSide === "left" || bSide === "right";
+  const primary = horizontal ? dx : dy;
+  const secondary = horizontal ? dy : dx;
+  return Math.max(40, primary * 0.5, secondary * 0.25);
+}
+
+/** cubic bezier control points for an edge between two world points */
+export function bezierPath(a: XY, aSide: Port["side"], b: XY, bSide: Port["side"]): string {
+  const { c1, c2 } = bezierControls(a, aSide, b, bSide);
   return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
 }
 
@@ -201,44 +217,37 @@ export function bezierPath(a: XY, aSide: "h" | "v", b: XY, bSide: "h" | "v"): st
 export function drawBezier(
   ctx: CanvasRenderingContext2D,
   a: XY,
-  aSide: "h" | "v",
+  aSide: Port["side"],
   b: XY,
-  bSide: "h" | "v",
+  bSide: Port["side"],
 ): void {
-  const dx = Math.abs(b.x - a.x);
-  const dy = Math.abs(b.y - a.y);
-  const k = Math.max(40, (aSide === "h" ? dx : dy) * 0.5);
-  const c1x = aSide === "h" ? a.x + Math.sign(b.x - a.x || 1) * k : a.x;
-  const c1y = aSide === "h" ? a.y : a.y + Math.sign(b.y - a.y || 1) * k;
-  const c2x = bSide === "h" ? b.x - Math.sign(b.x - a.x || 1) * k : b.x;
-  const c2y = bSide === "h" ? b.y : b.y - Math.sign(b.y - a.y || 1) * k;
+  const { c1, c2 } = bezierControls(a, aSide, b, bSide);
   ctx.moveTo(a.x, a.y);
-  ctx.bezierCurveTo(c1x, c1y, c2x, c2y, b.x, b.y);
+  ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y);
 }
 
 export function sideAxis(side: Port["side"]): "h" | "v" {
   return side === "left" || side === "right" ? "h" : "v";
 }
 
-/** the four control points used by drawBezier/bezierPath */
+/** the four control points used by drawBezier/bezierPath. Each control extends
+ *  outward from its port along the port's own facing direction, so the tangent
+ *  at each endpoint always matches the port's side regardless of where the
+ *  other endpoint sits — this prevents the S-curve that appears when the
+ *  target is "behind" the source on the port axis. */
 export function bezierControls(
   a: XY,
-  aSide: "h" | "v",
+  aSide: Port["side"],
   b: XY,
-  bSide: "h" | "v",
+  bSide: Port["side"],
 ): { c1: XY; c2: XY } {
-  const dx = Math.abs(b.x - a.x);
-  const dy = Math.abs(b.y - a.y);
-  const k = Math.max(40, (aSide === "h" ? dx : dy) * 0.5);
-  const c1 =
-    aSide === "h"
-      ? { x: a.x + Math.sign(b.x - a.x || 1) * k, y: a.y }
-      : { x: a.x, y: a.y + Math.sign(b.y - a.y || 1) * k };
-  const c2 =
-    bSide === "h"
-      ? { x: b.x - Math.sign(b.x - a.x || 1) * k, y: b.y }
-      : { x: b.x, y: b.y - Math.sign(b.y - a.y || 1) * k };
-  return { c1, c2 };
+  const k = controlOffset(a, aSide, b, bSide);
+  const va = sideVector(aSide);
+  const vb = sideVector(bSide);
+  return {
+    c1: { x: a.x + va.x * k, y: a.y + va.y * k },
+    c2: { x: b.x + vb.x * k, y: b.y + vb.y * k },
+  };
 }
 
 /** point along a cubic bezier at parameter t in [0,1] */
@@ -261,9 +270,9 @@ export function bezierPoint(t: number, a: XY, c1: XY, c2: XY, b: XY): XY {
 export function distanceToBezier(
   p: XY,
   a: XY,
-  aSide: "h" | "v",
+  aSide: Port["side"],
   b: XY,
-  bSide: "h" | "v",
+  bSide: Port["side"],
   samples = 24,
 ): number {
   const { c1, c2 } = bezierControls(a, aSide, b, bSide);
@@ -283,9 +292,9 @@ export function distanceToBezier(
 export function bezierIntersectsRect(
   rect: Rect,
   a: XY,
-  aSide: "h" | "v",
+  aSide: Port["side"],
   b: XY,
-  bSide: "h" | "v",
+  bSide: Port["side"],
   samples = 24,
 ): boolean {
   const { c1, c2 } = bezierControls(a, aSide, b, bSide);

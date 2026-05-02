@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { drawBezier, nodeRect, portPosition, sideAxis } from "../core/geometry";
+import { drawBezier, nodeRect, portPosition } from "../core/geometry";
 import type { FlowEdge, FlowNode, Port } from "../core/types";
 import { getNodePorts, useNodeRegistry } from "../nodes/registry";
 import { useFlowStore } from "./context";
@@ -91,7 +91,7 @@ export function EdgeLayer() {
     // ghost edge while connecting
     if (interaction.type === "connecting") {
       ctx.beginPath();
-      drawBezier(ctx, interaction.from, "h", interaction.current, "h");
+      drawBezier(ctx, interaction.from, "right", interaction.current, "left");
       ctx.lineWidth = 1.5 / viewport.zoom;
       ctx.strokeStyle = styles.edgeSelected;
       ctx.setLineDash([6 / viewport.zoom, 4 / viewport.zoom]);
@@ -135,8 +135,8 @@ function endpointsFor(
   const tr = nodeRect(dst);
   const a = sPort ? portPosition(src, sPort) : { x: sr.x + sr.width, y: sr.y + sr.height / 2 };
   const b = tPort ? portPosition(dst, tPort) : { x: tr.x, y: tr.y + tr.height / 2 };
-  const aSide = sPort ? sideAxis(sPort.side) : "h";
-  const bSide = tPort ? sideAxis(tPort.side) : "h";
+  const aSide: Port["side"] = sPort ? sPort.side : "right";
+  const bSide: Port["side"] = tPort ? tPort.side : "left";
   return { a, b, aSide, bSide } as const;
 }
 
