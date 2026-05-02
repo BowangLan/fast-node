@@ -29,56 +29,56 @@ Roadmap for the `fast-node` React node-editor library. Items are grouped by hori
 
 Core interactions and missing primitives users hit on day one.
 
-- [ ] **Drag-to-connect ports** — **P0**
+- [x] **Drag-to-connect ports** — **P0**
   - **Why:** edges render but cannot be drawn by users; `interaction: "connecting"` mode already exists in `core/store.ts` but no UI wires it up.
   - **Scope:** port hit-targets in `NodeLayer`, ghost edge in `EdgeLayer` driven by `interaction.current`, drop validation against `Port.direction` and `Port.type`, commit via `connect()`.
   - **Acceptance:** can drag from an `out` port to an `in` port, mismatched types reject, dropping on empty canvas cancels.
 
-- [ ] **Edge selection + deletion** — **P0**
+- [x] **Edge selection + deletion** — **P0**
   - **Why:** edges expose `selected` in types and `removeEdges` exists in the store, but `EdgeLayer` has no click handling and no keyboard binding deletes them.
   - **Scope:** hit-test edges on the canvas layer, toggle `selected`, wire `Backspace`/`Delete` to `removeEdges`, marquee selection includes edges.
 
-- [ ] **Keyboard shortcuts surface** — **P0**
+- [x] **Keyboard shortcuts surface** — **P0**
   - **Why:** undo/redo, delete, select-all are implemented in the store but no default bindings ship. Users expect `⌘Z` / `⌘⇧Z` / `⌘A` / `Backspace` / `Esc` out of the box.
   - **Scope:** opt-in `useHotkeys()` hook + default bindings on `<FastNode>` root, focus-aware so it does not fight inputs inside custom nodes.
 
-- [ ] **Context menu on nodes (right-click)** — **P1**
+- [x] **Context menu on nodes (right-click)** — **P1**
   - **Why:** discoverable actions without memorizing shortcuts; standard in diagram and canvas apps.
   - **Scope:** `onContextMenu` / render-prop or slot for node chrome; default items wired to store (e.g. delete, duplicate when copy/paste lands); respect `preventDefault` / custom menus from node authors.
 
-- [ ] **Context menu on edges (right-click)** — **P1**
+- [x] **Context menu on edges (right-click)** — **P1**
   - **Why:** edge operations (delete, future: type, label) need a surface once edge selection exists.
   - **Scope:** hit-tested edge targets open menu; actions use `removeEdges` and future edge APIs; consistent with node menu positioning and z-index.
 
-- [ ] **Context menu on viewport (right-click)** — **P1**
+- [x] **Context menu on viewport (right-click)** — **P1**
   - **Why:** empty-canvas actions (paste, fit view, add node at pointer) belong on the background, not only on nodes.
   - **Scope:** menu on viewport/background layer below nodes; coordinates in graph space for "add here"; does not steal focus from text fields in nodes.
 
-- [ ] **Copy / paste / duplicate** — **P1**
+- [x] **Copy / paste / duplicate** — **P1**
   - **Why:** standard editor expectation; structure already supports it (snapshots, `addNode`, id-rewriting trivial).
   - **Scope:** clipboard via store + `navigator.clipboard` for cross-tab; `⌘D` duplicates with offset.
 
-- [ ] **Snap-to-grid + alignment guides** — **P1**
+- [x] **Snap-to-grid + alignment guides** — **P1**
   - **Why:** explicitly listed as not-yet-built in `docs/README.md`. Cheap quality-of-life win.
   - **Scope:** grid size on `<FastNode gridSize={…}>`, snap during drag, optional smart guides (Figma-style) when neighbors share edges/centers.
 
-- [ ] **Viewport controls (fit/zoom/center)** — **P1**
+- [x] **Viewport controls (fit/zoom/center)** — **P1**
   - **Why:** `EditorApi` has only the basics; users want programmatic "fit content," "zoom to selection," "reset view," and a small on-canvas control panel.
   - **Scope:** add `editor.fitView()`, `zoomTo(rect)`, `center(id)`; ship a default `<Controls />` component (toggleable).
 
-- [ ] **Node toolbar** — **P1**
+- [x] **Node toolbar** — **P1**
   - **Why:** selection affordances without opening context menus or hunting shortcuts; matches Figma/Miro-style “do something with this node” patterns.
   - **Scope:** anchored UI (above or beside selected node(s), multi-select aware); default actions (delete, duplicate when clipboard lands); `renderToolbar` / slot on node kinds; pointer + z-index so it stays usable while panning/zooming.
 
-- [ ] **Built-in global panel for common actions** — **P1**
+- [x] **Built-in global panel for common actions** — **P1**
   - **Why:** first-run users need visible undo/redo, zoom level, fit-to-content, and optional toggles without every app rebuilding the same chrome.
   - **Scope:** default `<Panel />` or region (corner strip / top bar), opt-in on `<FastNode>`; wires to store (`undo`/`redo`, selection summary, zoom in/out, `fitView` when API lands); slots for extra tools; complements optional `<Controls />` on the canvas.
 
-- [ ] **Minimap** — **P1**
+- [x] **Minimap** — **P1**
   - **Why:** explicitly flagged in the v0 status block in `docs/README.md`.
   - **Scope:** SVG/canvas miniature mirroring nodes + viewport rect, click-to-pan, drag-to-pan.
 
-- [ ] **JSON serialize / load helpers** — **P1**
+- [x] **JSON serialize / load helpers** — **P1**
   - **Why:** the controlled-flow example exists but every consumer re-implements `toJSON` / `fromJSON`. A versioned schema avoids future migration pain.
   - **Scope:** `serialize(state)` / `deserialize(json)` with a `version` field and a no-op migrator hook.
 
@@ -164,7 +164,7 @@ Differentiators and ecosystem.
 
 Not "features" but gates on every release.
 
-- [ ] **Tests** — no tests in tree today. Add Vitest unit tests for `core/store`, `core/history`, `core/geometry`; Playwright e2e for connect/drag/undo flows. Block v1 on coverage of the v0 surface.
+- [~] **Tests** — Vitest harness landed (8 files, 125 passing) covering `core/store`, `core/geometry`, `core/clipboard`, `core/serialize`, `hooks/useHotkeys`, `render/ContextMenu`, `render/NodeToolbar`, `render/Minimap`. Still missing: `core/history` direct coverage and Playwright e2e for connect/drag/undo flows. Block v1 on the e2e gap.
 - [ ] **Benchmarks** — scripted FPS + interaction-latency benchmarks at 100 / 1k / 5k nodes; regress check in CI.
 - [~] **Docs** — `docs/` scaffold exists with concepts and examples; every shipped feature must add an entry under `docs/concepts` or `docs/examples` and a runnable example route in `src/routes/examples`.
 - [ ] **Bundle size budget** — core under 30 KB gz excluding peer deps; track per PR.
