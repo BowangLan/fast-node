@@ -80,6 +80,10 @@ Core interactions and missing primitives users hit on day one.
 
 Built-in node kinds, perf, and accessibility — the gap between "demo" and "real product."
 
+- [~] **Custom theme via CSS variables** — **P2**
+  - **Why:** v0 ships light/dark via `theme` on `<FastNode>` with a CSS variable surface; consumers still need a stable, documented token map and a clear story for branding without forking node chrome.
+  - **Scope:** publish semantic `--*` tokens (canvas, node chrome, ports, edges, selection) with defaults for both modes; document overrides on a wrapper class or `:root`; optional escape hatch (`theme="inherit"`) where host/app tokens drive appearance.
+
 - [ ] **Built-in `GroupNode`** — **P1**
   - **Why:** `parentId` already exists on `FlowNode` and `"group"` is in the `NodeKind` union, but no renderer ships. Users want sub-flow framing and bulk-move semantics.
   - **Scope:** auto-resize to children, drag-children-with-parent, z-order rules, collapse/expand.
