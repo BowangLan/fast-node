@@ -41,6 +41,12 @@ const EXAMPLES = [
     blurb: "A shell with a left palette to add nodes and a top toolbar.",
   },
   {
+    slug: "save-and-load",
+    title: "Save + load (localStorage)",
+    blurb:
+      "Versioned JSON envelope (`serialize` / `deserialize`) round-tripped through localStorage. Throws `FastNodeSerializationError` on bad input; supports forward migrators.",
+  },
+  {
     slug: "shortcuts-and-clipboard",
     title: "Shortcuts + clipboard",
     blurb: "Default ⌘Z/⌘⇧Z/⌘A/⌘C/⌘V/⌘D/⌫/Esc bindings, with copy/paste/duplicate via useEditor.",

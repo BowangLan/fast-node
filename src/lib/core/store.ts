@@ -71,6 +71,14 @@ export type FlowState = {
   removeEdges: (ids: string[]) => void;
   connect: (c: Connection) => void;
 
+  // ---- persistence ----
+  /** Replace persistent state (nodes/edges/viewport) wholesale and reset
+   *  ephemeral state (interaction, history, active guides, measured sizes).
+   *  Used by `deserialize()` consumers to load a saved flow. Does NOT push
+   *  a history entry — load is treated as a new starting point, matching
+   *  Figma "open file" semantics. */
+  hydrate: (input: { nodes: FlowNode[]; edges: FlowEdge[]; viewport?: Viewport }) => void;
+
   // ---- viewport controls ----
   /** Frame all nodes (or a subset by id) inside the viewport. Resolves
    *  silently when there is nothing to fit or container size is unknown. */
@@ -333,6 +341,18 @@ export const createFlowStore = (init?: {
             });
           }),
         ),
+
+      hydrate: (input) =>
+        set((s) => {
+          s.nodes = input.nodes;
+          s.edges = input.edges;
+          if (input.viewport) s.viewport = input.viewport;
+          s.interaction = { type: "idle" };
+          s.activeGuides = [];
+          s.sizes = {};
+          // Clear history so the load isn't undoable into a stale state.
+          history.clear();
+        }),
 
       fitView: (opts) => {
         const s = get();

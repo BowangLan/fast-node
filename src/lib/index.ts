@@ -54,6 +54,21 @@ export type { Selection } from "./hooks/useSelection";
 export type { HotkeyHandler, HotkeyMap, HotkeysOption } from "./hooks/useHotkeys";
 export type { CenterTarget, FitViewOpts, ZoomOpts } from "./core/store";
 export type { ClipboardEnvelopeV1, ClipboardPayload } from "./core/clipboard";
+export {
+  cloneState,
+  deserialize,
+  FastNodeSerializationError,
+  serialize,
+  SERIALIZE_KIND,
+  SERIALIZE_VERSION,
+} from "./core/serialize";
+export type {
+  DeserializeOptions,
+  HydrateInput,
+  Migrator,
+  SerializableState,
+  SerializedFlow,
+} from "./core/serialize";
 export { detectAlignment, normalizeGridSize, snapDelta, snapToGrid } from "./core/geometry";
 export type { AlignmentGuide, AlignmentKind, AlignmentResult, GridSize } from "./core/geometry";
 

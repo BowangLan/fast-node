@@ -9,6 +9,7 @@ import ControlledFlow from "./routes/examples/ControlledFlow";
 import MinimapExample from "./routes/examples/Minimap";
 import NodeToolbarExample from "./routes/examples/NodeToolbar";
 import PaletteAndToolbar from "./routes/examples/PaletteAndToolbar";
+import SaveAndLoad from "./routes/examples/SaveAndLoad";
 import ShortcutsAndClipboard from "./routes/examples/ShortcutsAndClipboard";
 import SnapAndGuides from "./routes/examples/SnapAndGuides";
 import ViewportControls from "./routes/examples/ViewportControls";
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/examples/minimap" element={<MinimapExample />} />
           <Route path="/examples/node-toolbar" element={<NodeToolbarExample />} />
           <Route path="/examples/palette-and-toolbar" element={<PaletteAndToolbar />} />
+          <Route path="/examples/save-and-load" element={<SaveAndLoad />} />
           <Route path="/examples/shortcuts-and-clipboard" element={<ShortcutsAndClipboard />} />
           <Route path="/examples/snap-and-guides" element={<SnapAndGuides />} />
           <Route path="/examples/viewport-controls" element={<ViewportControls />} />
