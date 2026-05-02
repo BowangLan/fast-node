@@ -1,39 +1,41 @@
-import { useEffect, useRef } from "react";
-import type { FlowNode } from "../core/types";
+import { memo, useEffect, useRef } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useNodeRegistry } from "../nodes/registry";
 import { useFlow, useFlowStore } from "./context";
 
 export function NodeLayer() {
-  const nodes = useFlow((s) => s.nodes);
+  const ids = useFlow(useShallow((s) => s.nodes.map((n) => n.id)));
 
   return (
     <div className="fn-nodes">
-      {nodes.map((n) => (
-        <NodeView key={n.id} node={n} />
+      {ids.map((id) => (
+        <NodeView key={id} id={id} />
       ))}
     </div>
   );
 }
 
-function NodeView({ node }: { node: FlowNode }) {
+const NodeView = memo(function NodeView({ id }: { id: string }) {
   const store = useFlowStore();
   const ref = useRef<HTMLDivElement>(null);
   const registry = useNodeRegistry();
-  const def = registry[node.kind] ?? registry.default;
+  // immer preserves refs for untouched nodes, so this only re-renders when this node changes
+  const node = useFlow((s) => s.nodes.find((n) => n.id === id));
 
-  // measure the node and write back into the store
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const observer = new ResizeObserver(() => {
       const w = el.offsetWidth;
       const h = el.offsetHeight;
-      store.getState().setNodeSize(node.id, { width: w, height: h });
+      store.getState().setNodeSize(id, { width: w, height: h });
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [node.id, store]);
+  }, [id, store]);
 
+  if (!node) return null;
+  const def = registry[node.kind] ?? registry.default;
   if (!def) return null;
   const Render = def.render;
 
@@ -49,4 +51,4 @@ function NodeView({ node }: { node: FlowNode }) {
       <Render node={node} selected={!!node.selected} />
     </div>
   );
-}
+});
