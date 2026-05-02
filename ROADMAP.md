@@ -42,6 +42,18 @@ Core interactions and missing primitives users hit on day one.
   - **Why:** undo/redo, delete, select-all are implemented in the store but no default bindings ship. Users expect `⌘Z` / `⌘⇧Z` / `⌘A` / `Backspace` / `Esc` out of the box.
   - **Scope:** opt-in `useHotkeys()` hook + default bindings on `<FastNode>` root, focus-aware so it does not fight inputs inside custom nodes.
 
+- [ ] **Context menu on nodes (right-click)** — **P1**
+  - **Why:** discoverable actions without memorizing shortcuts; standard in diagram and canvas apps.
+  - **Scope:** `onContextMenu` / render-prop or slot for node chrome; default items wired to store (e.g. delete, duplicate when copy/paste lands); respect `preventDefault` / custom menus from node authors.
+
+- [ ] **Context menu on edges (right-click)** — **P1**
+  - **Why:** edge operations (delete, future: type, label) need a surface once edge selection exists.
+  - **Scope:** hit-tested edge targets open menu; actions use `removeEdges` and future edge APIs; consistent with node menu positioning and z-index.
+
+- [ ] **Context menu on viewport (right-click)** — **P1**
+  - **Why:** empty-canvas actions (paste, fit view, add node at pointer) belong on the background, not only on nodes.
+  - **Scope:** menu on viewport/background layer below nodes; coordinates in graph space for "add here"; does not steal focus from text fields in nodes.
+
 - [ ] **Copy / paste / duplicate** — **P1**
   - **Why:** standard editor expectation; structure already supports it (snapshots, `addNode`, id-rewriting trivial).
   - **Scope:** clipboard via store + `navigator.clipboard` for cross-tab; `⌘D` duplicates with offset.
