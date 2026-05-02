@@ -1,4 +1,12 @@
-import { useEffect, useRef, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as RMouseEvent,
+  type PointerEvent as RPointerEvent,
+  type ReactNode,
+} from "react";
 import {
   bezierIntersectsRect,
   distanceToBezier,
@@ -9,16 +17,37 @@ import {
   zoomAt,
 } from "../core/geometry";
 import type { FlowNode, Port, XY } from "../core/types";
+import { useEditor } from "../hooks/useEditor";
 import { getNodePorts, useNodeRegistry } from "../nodes/registry";
+import {
+  ContextMenu,
+  defaultEdgeMenu,
+  defaultNodeMenu,
+  defaultViewportMenu,
+  isEventFromEditable,
+  type ContextMenuConfig,
+  type ContextMenuItem,
+} from "./ContextMenu";
 import { useFlow, useFlowStore } from "./context";
 
 const DRAG_THRESHOLD = 3; // px in screen space
 const EDGE_HIT_PADDING = 6; // px in screen space
 
-export function Viewport({ children }: { children: ReactNode }) {
+export function Viewport({
+  children,
+  contextMenu,
+}: {
+  children: ReactNode;
+  contextMenu?: ContextMenuConfig | false;
+}) {
   const store = useFlowStore();
   const registry = useNodeRegistry();
+  const editor = useEditor();
   const rootRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{
+    point: XY;
+    items: ContextMenuItem[];
+  } | null>(null);
   const spaceHeldRef = useRef(false);
   const pendingRef = useRef<{
     pointerId: number;
@@ -357,6 +386,117 @@ export function Viewport({ children }: { children: ReactNode }) {
     s.setInteraction({ type: "idle" });
   };
 
+  const onContextMenu = useCallback(
+    (ev: RMouseEvent<HTMLDivElement>) => {
+      // Disabled entirely → fall through to the browser menu.
+      if (contextMenu === false) return;
+      // Inside an editable element (input/textarea/contenteditable) → fall
+      // through so text editing keeps native copy/paste/spellcheck. Mirrors
+      // the focus detection in `useHotkeys`.
+      if (isEventFromEditable(ev)) return;
+
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const screen = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+      const screenPoint = { x: ev.clientX, y: ev.clientY };
+      const targetEl = ev.target as HTMLElement;
+      const nodeEl = targetEl.closest<HTMLElement>("[data-fn-node]");
+
+      const s = store.getState();
+      const worldPoint = screenToWorld(screen, s.viewport);
+      const selection = {
+        nodeIds: s.nodes.filter((n) => n.selected).map((n) => n.id),
+        edgeIds: s.edges.filter((e) => e.selected).map((e) => e.id),
+      };
+
+      // 1) right-click on a node
+      if (nodeEl) {
+        const nodeId = nodeEl.dataset.fnNode;
+        if (!nodeId) return;
+        const node = s.nodes.find((n) => n.id === nodeId);
+        if (!node) return;
+        ev.preventDefault();
+        // Selection-on-right-click (Figma/Miro behavior): if the clicked
+        // node isn't already selected, select it (replace) before opening.
+        if (!node.selected) {
+          s.selectNodes([nodeId], false);
+        }
+        const sel2 = {
+          nodeIds: store
+            .getState()
+            .nodes.filter((n) => n.selected)
+            .map((n) => n.id),
+          edgeIds: store
+            .getState()
+            .edges.filter((e) => e.selected)
+            .map((e) => e.id),
+        };
+        const defaults = defaultNodeMenu(editor, sel2.nodeIds);
+        const items =
+          contextMenu?.node?.({
+            node,
+            selection: sel2,
+            editor,
+            worldPoint,
+            screenPoint,
+          }) ?? defaults;
+        if (items.length === 0) return;
+        setMenu({ point: screenPoint, items });
+        return;
+      }
+
+      // 2) right-click on an edge — hit-test reusing the wave-1 logic
+      const tolerance = EDGE_HIT_PADDING / s.viewport.zoom;
+      const edgeId = pickEdgeAt(s.nodes, s.edges, worldPoint, tolerance);
+      if (edgeId) {
+        const edge = s.edges.find((e) => e.id === edgeId);
+        if (!edge) return;
+        ev.preventDefault();
+        if (!edge.selected) {
+          s.selectEdges([edgeId], false);
+        }
+        const sel2 = {
+          nodeIds: store
+            .getState()
+            .nodes.filter((n) => n.selected)
+            .map((n) => n.id),
+          edgeIds: store
+            .getState()
+            .edges.filter((e) => e.selected)
+            .map((e) => e.id),
+        };
+        const defaults = defaultEdgeMenu(editor, sel2.edgeIds);
+        const items =
+          contextMenu?.edge?.({
+            edge,
+            selection: sel2,
+            editor,
+            worldPoint,
+            screenPoint,
+          }) ?? defaults;
+        if (items.length === 0) return;
+        setMenu({ point: screenPoint, items });
+        return;
+      }
+
+      // 3) right-click on the empty viewport
+      ev.preventDefault();
+      const defaults = defaultViewportMenu(editor, registry, worldPoint);
+      const items =
+        contextMenu?.viewport?.({
+          selection,
+          editor,
+          worldPoint,
+          screenPoint,
+        }) ?? defaults;
+      if (items.length === 0) return;
+      setMenu({ point: screenPoint, items });
+    },
+    [contextMenu, editor, registry, store],
+  );
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+
   return (
     <div
       ref={rootRef}
@@ -365,9 +505,11 @@ export function Viewport({ children }: { children: ReactNode }) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onContextMenu={onContextMenu}
     >
       <BackgroundGrid />
       {children}
+      {menu ? <ContextMenu point={menu.point} items={menu.items} onClose={closeMenu} /> : null}
     </div>
   );
 }

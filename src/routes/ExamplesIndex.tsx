@@ -8,6 +8,12 @@ const EXAMPLES = [
       "Drag from out → in ports to wire nodes. Type-checked. Click an edge to select; ⌫ to delete.",
   },
   {
+    slug: "context-menus",
+    title: "Right-click context menus",
+    blurb:
+      "Default node / edge / viewport menus, with overrides that prepend custom items. Esc to close.",
+  },
+  {
     slug: "custom-node-kind",
     title: "Custom node kind",
     blurb: "A 'task' node with a status badge that advances when you click Run.",

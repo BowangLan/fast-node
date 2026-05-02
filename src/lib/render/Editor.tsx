@@ -4,11 +4,12 @@ import type { FlowEdge, FlowNode, Viewport as ViewportState } from "../core/type
 import { useHotkeys, type HotkeysOption } from "../hooks/useHotkeys";
 import { NodeRegistryContext, defaultRegistry, type NodeRegistry } from "../nodes/registry";
 import { Controls } from "./Controls";
+import type { ContextMenuConfig } from "./ContextMenu";
 import { EdgeLayer } from "./EdgeLayer";
 import { NodeLayer } from "./NodeLayer";
 import { Panel } from "./Panel";
 import { SelectionBox } from "./SelectionBox";
-import { StoreContext } from "./context";
+import { StoreContext, ThemeContext } from "./context";
 import { Viewport, WorldLayer } from "./Viewport";
 
 export type FastNodeProps = {
@@ -47,6 +48,15 @@ export type FastNodeProps = {
    * tools, mount `<Panel/>` as a child instead.
    */
   panel?: boolean;
+  /**
+   * Right-click menus on nodes, edges, and the empty viewport background.
+   * Pass `false` to disable all built-in menus. Pass an object to override
+   * the items rendered for each target — every callback fully replaces the
+   * default item list, so re-add the defaults manually if you want to keep
+   * them. The menu primitive itself is exported as `<ContextMenu/>` for
+   * advanced consumers.
+   */
+  contextMenu?: ContextMenuConfig | false;
   /** subscribe to changes */
   onNodesChange?: (nodes: FlowNode[]) => void;
   onEdgesChange?: (edges: FlowEdge[]) => void;
@@ -63,6 +73,7 @@ export function FastNode({
   children,
   controls = false,
   panel = false,
+  contextMenu,
   onNodesChange,
   onEdgesChange,
 }: FastNodeProps) {
@@ -97,23 +108,25 @@ export function FastNode({
   return (
     <StoreContext.Provider value={store}>
       <NodeRegistryContext.Provider value={registry}>
-        <HotkeyBridge hotkeys={hotkeys} />
-        <div className={`fn-root fn-theme-${theme}${className ? ` ${className}` : ""}`}>
-          <Viewport>
-            <EdgeLayer />
-            <WorldLayer>
-              <NodeLayer />
-            </WorldLayer>
-          </Viewport>
-          <SelectionBox />
-          {(panel || controls || children) && (
-            <div className="fn-overlay">
-              {panel ? <Panel /> : null}
-              {controls ? <Controls /> : null}
-              {children}
-            </div>
-          )}
-        </div>
+        <ThemeContext.Provider value={theme}>
+          <HotkeyBridge hotkeys={hotkeys} />
+          <div className={`fn-root fn-theme-${theme}${className ? ` ${className}` : ""}`}>
+            <Viewport contextMenu={contextMenu}>
+              <EdgeLayer />
+              <WorldLayer>
+                <NodeLayer />
+              </WorldLayer>
+            </Viewport>
+            <SelectionBox />
+            {(panel || controls || children) && (
+              <div className="fn-overlay">
+                {panel ? <Panel /> : null}
+                {controls ? <Controls /> : null}
+                {children}
+              </div>
+            )}
+          </div>
+        </ThemeContext.Provider>
       </NodeRegistryContext.Provider>
     </StoreContext.Provider>
   );

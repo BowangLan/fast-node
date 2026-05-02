@@ -5,6 +5,23 @@ export { Controls } from "./render/Controls";
 export type { ControlsPosition, ControlsProps } from "./render/Controls";
 export { Panel } from "./render/Panel";
 export type { PanelPosition, PanelProps } from "./render/Panel";
+export {
+  ContextMenu,
+  clampToViewport,
+  defaultEdgeMenu,
+  defaultNodeMenu,
+  defaultViewportMenu,
+  isEventFromEditable,
+} from "./render/ContextMenu";
+export type {
+  ContextMenuConfig,
+  ContextMenuItem,
+  ContextMenuProps,
+  ContextMenuSelection,
+  EdgeContextMenuCtx,
+  NodeContextMenuCtx,
+  ViewportContextMenuCtx,
+} from "./render/ContextMenu";
 
 export { defineNode, defaultRegistry } from "./nodes/registry";
 export type { NodeRegistry } from "./nodes/registry";
