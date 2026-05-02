@@ -8,6 +8,7 @@ import { AlignmentGuidesLayer } from "./AlignmentGuides";
 import { Controls } from "./Controls";
 import type { ContextMenuConfig } from "./ContextMenu";
 import { EdgeLayer } from "./EdgeLayer";
+import { Minimap } from "./Minimap";
 import { NodeLayer } from "./NodeLayer";
 import { DefaultNodeToolbarSlot } from "./NodeToolbar";
 import { Panel } from "./Panel";
@@ -51,6 +52,14 @@ export type FastNodeProps = {
    * tools, mount `<Panel/>` as a child instead.
    */
   panel?: boolean;
+  /**
+   * Render the default `<Minimap/>` (200×150 SVG, click-to-pan, drag to
+   * pan) anchored to the bottom-left so it does not collide with `<Panel/>`
+   * (top-left default) or `<Controls/>` (bottom-right default). Pass `true`
+   * for the default placement, `false` (the default) to omit. For custom
+   * placement or sizing, mount `<Minimap/>` as a child instead.
+   */
+  minimap?: boolean;
   /**
    * Right-click menus on nodes, edges, and the empty viewport background.
    * Pass `false` to disable all built-in menus. Pass an object to override
@@ -98,6 +107,7 @@ export function FastNode({
   children,
   controls = false,
   panel = false,
+  minimap = false,
   contextMenu,
   nodeToolbar = true,
   gridSize = false,
@@ -153,10 +163,11 @@ export function FastNode({
                 </WorldLayer>
               </Viewport>
               <SelectionBox />
-              {(panel || controls || nodeToolbar || children) && (
+              {(panel || controls || minimap || nodeToolbar || children) && (
                 <div className="fn-overlay">
                   {panel ? <Panel /> : null}
                   {controls ? <Controls /> : null}
+                  {minimap ? <Minimap /> : null}
                   {nodeToolbar ? <DefaultNodeToolbarSlot /> : null}
                   {children}
                 </div>

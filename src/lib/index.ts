@@ -5,6 +5,8 @@ export { Controls } from "./render/Controls";
 export type { ControlsPosition, ControlsProps } from "./render/Controls";
 export { Panel } from "./render/Panel";
 export type { PanelPosition, PanelProps } from "./render/Panel";
+export { Minimap, computeMinimapTransform, viewportWorldRect } from "./render/Minimap";
+export type { MinimapPosition, MinimapProps } from "./render/Minimap";
 export { NodeToolbar, anchorForBounds, pickKindOverride } from "./render/NodeToolbar";
 export type {
   NodeToolbarContext,

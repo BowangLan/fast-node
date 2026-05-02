@@ -439,6 +439,71 @@
   background: var(--fn-node-border);
 }
 
+/* ------- Minimap (overlay-anchored, SVG-based) ------- */
+
+.fn-minimap {
+  position: absolute;
+  background: var(--fn-node-bg);
+  border: 1px solid var(--fn-node-border);
+  border-radius: 8px;
+  box-shadow: var(--fn-node-shadow);
+  /* sits in the same stacking band as <Panel/> / <Controls/> */
+  z-index: 3;
+  pointer-events: auto;
+  overflow: hidden;
+  /* Stop the editor pan/zoom + context-menu logic from grabbing pointer
+     events that land on the minimap. Pointer events still reach the SVG
+     because they bubble within this subtree. */
+  touch-action: none;
+}
+
+.fn-minimap--top-left {
+  top: 12px;
+  left: 12px;
+}
+.fn-minimap--top-right {
+  top: 12px;
+  right: 12px;
+}
+.fn-minimap--bottom-left {
+  bottom: 12px;
+  left: 12px;
+}
+.fn-minimap--bottom-right {
+  bottom: 12px;
+  right: 12px;
+}
+
+.fn-minimap__svg {
+  display: block;
+  cursor: pointer;
+}
+
+.fn-minimap__bg {
+  fill: var(--fn-bg);
+}
+
+.fn-minimap__node {
+  fill: var(--fn-fg-muted);
+  opacity: 0.55;
+}
+.fn-minimap__node.is-selected {
+  fill: var(--fn-node-border-selected);
+  opacity: 0.9;
+}
+
+.fn-minimap__viewport {
+  fill: color-mix(in srgb, var(--fn-node-border-selected) 12%, transparent);
+  stroke: var(--fn-node-border-selected);
+  stroke-width: 1.5;
+  cursor: grab;
+  /* Don't block clicks outside the rect — but still receive them when over. */
+  pointer-events: all;
+}
+.fn-minimap__viewport:active {
+  cursor: grabbing;
+}
+
 /* ------- Context menu (portaled to <body>) ------- */
 
 /* Wrapper inherits theme tokens from `.fn-theme-*` so CSS vars resolve even

@@ -24,6 +24,12 @@ const EXAMPLES = [
     blurb: "Sync the editor state to outside storage and reload from a saved doc.",
   },
   {
+    slug: "minimap",
+    title: "Minimap",
+    blurb:
+      "SVG minimap with a viewport indicator — click to recenter, drag the rect to pan. ~50 nodes in a grid plus a couple of outliers.",
+  },
+  {
     slug: "node-toolbar",
     title: "Node toolbar",
     blurb:
