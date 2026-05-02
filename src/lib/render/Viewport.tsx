@@ -9,14 +9,18 @@ import {
 } from "react";
 import {
   bezierIntersectsRect,
+  detectAlignment,
   distanceToBezier,
   nodeRect,
+  nodesBounds,
+  normalizeGridSize,
   portPosition,
   screenToWorld,
   sideAxis,
+  snapDelta,
   zoomAt,
 } from "../core/geometry";
-import type { FlowNode, Port, XY } from "../core/types";
+import type { FlowNode, Port, Rect, XY } from "../core/types";
 import { useEditor } from "../hooks/useEditor";
 import { getNodePorts, useNodeRegistry } from "../nodes/registry";
 import {
@@ -28,10 +32,11 @@ import {
   type ContextMenuConfig,
   type ContextMenuItem,
 } from "./ContextMenu";
-import { useFlow, useFlowStore } from "./context";
+import { useEditorOptions, useFlow, useFlowStore } from "./context";
 
 const DRAG_THRESHOLD = 3; // px in screen space
 const EDGE_HIT_PADDING = 6; // px in screen space
+const ALIGNMENT_TOLERANCE_PX = 6; // screen-space tolerance for smart guides
 
 export function Viewport({
   children,
@@ -43,6 +48,7 @@ export function Viewport({
   const store = useFlowStore();
   const registry = useNodeRegistry();
   const editor = useEditor();
+  const editorOptions = useEditorOptions();
   const rootRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
     point: XY;
@@ -264,8 +270,55 @@ export function Viewport({
     } else if (m.type === "connecting") {
       s.setInteraction({ ...m, current: screenToWorld(screen, s.viewport) });
     } else if (m.type === "dragging") {
-      const dxw = (screen.x - m.start.x) / s.viewport.zoom;
-      const dyw = (screen.y - m.start.y) / s.viewport.zoom;
+      let dxw = (screen.x - m.start.x) / s.viewport.zoom;
+      let dyw = (screen.y - m.start.y) / s.viewport.zoom;
+
+      // 1) Smart guides take precedence over grid snap (more semantic).
+      // Detect alignment between the dragged group's bbox (post-cursor-delta)
+      // and stationary nodes, then nudge the delta to lock onto the guide.
+      const grid = normalizeGridSize(editorOptions.gridSize);
+      const draggingIds = new Set(m.ids);
+      let guides: ReturnType<typeof detectAlignment>["guides"] = [];
+
+      if (editorOptions.alignmentGuides && m.ids.length > 0) {
+        // Compute the bounding box of the dragged group at the candidate
+        // position. Multi-select alignment uses this bbox directly.
+        const candidate: { position: XY; width?: number; height?: number }[] = [];
+        for (const id of m.ids) {
+          const origin = m.origins[id];
+          const node = s.nodes.find((n) => n.id === id);
+          if (!origin || !node) continue;
+          candidate.push({
+            position: { x: origin.x + dxw, y: origin.y + dyw },
+            width: node.width,
+            height: node.height,
+          });
+        }
+        const bounds = nodesBounds(candidate);
+        if (bounds) {
+          const others: Rect[] = [];
+          for (const n of s.nodes) {
+            if (draggingIds.has(n.id)) continue;
+            others.push(nodeRect(n));
+          }
+          const tol = ALIGNMENT_TOLERANCE_PX / s.viewport.zoom;
+          const align = detectAlignment(bounds, others, tol);
+          dxw += align.delta.x;
+          dyw += align.delta.y;
+          guides = align.guides;
+        }
+      }
+
+      // 2) Grid snap fills any axis the alignment pass didn't lock. We snap
+      // the delta itself (not absolute positions) so the group keeps its
+      // relative shape during drag — single nodes still land on grid lines
+      // because their origins were on lines (assuming the consumer placed
+      // them there).
+      if (grid) {
+        if (guides.every((g) => g.axis !== "x")) dxw = snapDelta(dxw, grid.x);
+        if (guides.every((g) => g.axis !== "y")) dyw = snapDelta(dyw, grid.y);
+      }
+
       for (const id of m.ids) {
         const origin = m.origins[id];
         if (origin) {
@@ -276,6 +329,10 @@ export function Viewport({
           );
         }
       }
+      // Push guides to the store so the overlay layer re-renders.
+      // setActiveGuides on every move is fine — immer/zustand bail out
+      // when the new array is structurally identical via useShallow.
+      s.setActiveGuides(guides);
     }
   };
 
@@ -384,6 +441,7 @@ export function Viewport({
     }
 
     s.setInteraction({ type: "idle" });
+    if (s.activeGuides.length) s.setActiveGuides([]);
   };
 
   const onContextMenu = useCallback(
@@ -532,18 +590,63 @@ export function WorldLayer({ children }: { children: ReactNode }) {
 
 function BackgroundGrid() {
   const vp = useFlow((s) => s.viewport);
-  // CSS-driven dot grid; offset & scale via CSS vars
+  const opts = useEditorOptions();
+  const grid = normalizeGridSize(opts.gridSize);
+
+  // No explicit grid → fall back to the legacy 20-px dot pattern (theme via
+  // --fn-bg-grid-dot). Keeping the default keeps existing screenshots and
+  // examples unchanged.
+  if (!grid) {
+    return (
+      <div
+        className="fn-grid"
+        style={
+          {
+            "--fn-grid-offset-x": `${vp.x}px`,
+            "--fn-grid-offset-y": `${vp.y}px`,
+            "--fn-grid-zoom": vp.zoom,
+          } as React.CSSProperties
+        }
+      />
+    );
+  }
+
+  // Explicit grid → SVG <pattern> sized in screen space, with the world
+  // origin offset applied so grid lines stay glued to world coordinates as
+  // the viewport pans / zooms. We render small dots at each intersection;
+  // CSS owns the color via `--fn-bg-grid-dot`.
+  const stepX = grid.x * vp.zoom;
+  const stepY = grid.y * vp.zoom;
+  // Pattern offset: the world point (0,0) sits at screen (vp.x, vp.y).
+  const offsetX = ((vp.x % stepX) + stepX) % stepX;
+  const offsetY = ((vp.y % stepY) + stepY) % stepY;
+  // Dot radius scales gently with zoom — clamp so it's never invisible or
+  // hilariously large. SVG strokes are not used here (cheaper to fill a
+  // tiny circle once in the pattern tile).
+  const dotR = Math.min(1.5, Math.max(0.5, 1 * Math.min(1, vp.zoom)));
+
   return (
-    <div
-      className="fn-grid"
-      style={
-        {
-          "--fn-grid-offset-x": `${vp.x}px`,
-          "--fn-grid-offset-y": `${vp.y}px`,
-          "--fn-grid-zoom": vp.zoom,
-        } as React.CSSProperties
-      }
-    />
+    <svg
+      className="fn-grid fn-grid--svg"
+      width="100%"
+      height="100%"
+      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      aria-hidden
+    >
+      <defs>
+        <pattern
+          id="fn-grid-pattern"
+          x={offsetX}
+          y={offsetY}
+          width={stepX}
+          height={stepY}
+          patternUnits="userSpaceOnUse"
+        >
+          <circle cx={0} cy={0} r={dotR} className="fn-grid__dot" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#fn-grid-pattern)" />
+    </svg>
   );
 }
 

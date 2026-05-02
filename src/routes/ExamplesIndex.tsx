@@ -40,6 +40,12 @@ const EXAMPLES = [
     blurb: "Default ⌘Z/⌘⇧Z/⌘A/⌘C/⌘V/⌘D/⌫/Esc bindings, with copy/paste/duplicate via useEditor.",
   },
   {
+    slug: "snap-and-guides",
+    title: "Snap-to-grid + smart guides",
+    blurb:
+      "Toggle a snap grid (10/20/40) and Figma-style alignment guides — drag nodes to see neighbors' edges and centers light up.",
+  },
+  {
     slug: "viewport-controls",
     title: "Viewport controls + panel",
     blurb:

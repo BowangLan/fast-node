@@ -8,7 +8,7 @@ import {
   rewritePayloadIds,
   setMemoryClipboard,
 } from "./clipboard";
-import { clampZoom, nodesBounds, padRect, viewportForRect } from "./geometry";
+import { type AlignmentGuide, clampZoom, nodesBounds, padRect, viewportForRect } from "./geometry";
 import { History, type Snapshot } from "./history";
 import type { Connection, FlowEdge, FlowNode, Rect, Size, Viewport, XY } from "./types";
 
@@ -46,6 +46,9 @@ export type FlowState = {
    *  ResizeObserver. Used by fitView / zoomTo / center math; falls back to
    *  zero (no-op viewport math) until layout settles. */
   containerSize: Size;
+  /** Alignment guides currently visible (drawn during a drag with smart
+   *  guides enabled). Cleared when interaction returns to idle. World-space. */
+  activeGuides: AlignmentGuide[];
 
   // ---- pure setters ----
   setNodes: (nodes: FlowNode[]) => void;
@@ -54,6 +57,7 @@ export type FlowState = {
   setInteraction: (mode: InteractionMode) => void;
   setNodeSize: (id: string, size: Size) => void;
   setContainerSize: (size: Size) => void;
+  setActiveGuides: (guides: AlignmentGuide[]) => void;
 
   // ---- mutators that emit history ----
   addNode: (node: FlowNode) => void;
@@ -178,6 +182,7 @@ export const createFlowStore = (init?: {
       interaction: { type: "idle" },
       sizes: {},
       containerSize: { width: 0, height: 0 },
+      activeGuides: [],
       _history: history,
 
       setNodes: (nodes) =>
@@ -208,6 +213,10 @@ export const createFlowStore = (init?: {
       setContainerSize: (size) =>
         set((s) => {
           s.containerSize = size;
+        }),
+      setActiveGuides: (guides) =>
+        set((s) => {
+          s.activeGuides = guides;
         }),
 
       _commit: (_label, mutate, coalesceKey) => {

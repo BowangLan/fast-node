@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { createFlowStore } from "../core/store";
+import type { GridSize } from "../core/geometry";
 import type { FlowEdge, FlowNode, Viewport as ViewportState } from "../core/types";
 import { useHotkeys, type HotkeysOption } from "../hooks/useHotkeys";
 import { NodeRegistryContext, defaultRegistry, type NodeRegistry } from "../nodes/registry";
+import { AlignmentGuidesLayer } from "./AlignmentGuides";
 import { Controls } from "./Controls";
 import type { ContextMenuConfig } from "./ContextMenu";
 import { EdgeLayer } from "./EdgeLayer";
@@ -10,7 +12,7 @@ import { NodeLayer } from "./NodeLayer";
 import { DefaultNodeToolbarSlot } from "./NodeToolbar";
 import { Panel } from "./Panel";
 import { SelectionBox } from "./SelectionBox";
-import { StoreContext, ThemeContext } from "./context";
+import { EditorOptionsContext, StoreContext, ThemeContext, type EditorOptions } from "./context";
 import { Viewport, WorldLayer } from "./Viewport";
 
 export type FastNodeProps = {
@@ -66,6 +68,20 @@ export type FastNodeProps = {
    * automatically when the selection is uniform.
    */
   nodeToolbar?: boolean;
+  /**
+   * Snap node positions to a grid during drag. Pass a number for a uniform
+   * step, an `{x,y}` pair for per-axis steps, or `false` (the default) to
+   * disable. Enabling also renders a faint grid background that follows
+   * pan/zoom. Theme via the `--fn-bg-grid-dot` / `--fn-grid-line` CSS
+   * variables.
+   */
+  gridSize?: GridSize;
+  /**
+   * Render Figma-style smart guides while dragging — neighbor edges and
+   * centers light up and the dragging node snaps to them within ~6 px of
+   * screen tolerance. Default: `true`. Pass `false` to disable.
+   */
+  alignmentGuides?: boolean;
   /** subscribe to changes */
   onNodesChange?: (nodes: FlowNode[]) => void;
   onEdgesChange?: (edges: FlowEdge[]) => void;
@@ -84,6 +100,8 @@ export function FastNode({
   panel = false,
   contextMenu,
   nodeToolbar = true,
+  gridSize = false,
+  alignmentGuides = true,
   onNodesChange,
   onEdgesChange,
 }: FastNodeProps) {
@@ -99,6 +117,11 @@ export function FastNode({
   const store = storeRef.current;
 
   const registry = useMemo<NodeRegistry>(() => ({ ...defaultRegistry, ...nodeKinds }), [nodeKinds]);
+
+  const editorOptions = useMemo<EditorOptions>(
+    () => ({ gridSize, alignmentGuides }),
+    [gridSize, alignmentGuides],
+  );
 
   // change subscriptions
   useEffect(() => {
@@ -118,26 +141,29 @@ export function FastNode({
   return (
     <StoreContext.Provider value={store}>
       <NodeRegistryContext.Provider value={registry}>
-        <ThemeContext.Provider value={theme}>
-          <HotkeyBridge hotkeys={hotkeys} />
-          <div className={`fn-root fn-theme-${theme}${className ? ` ${className}` : ""}`}>
-            <Viewport contextMenu={contextMenu}>
-              <EdgeLayer />
-              <WorldLayer>
-                <NodeLayer />
-              </WorldLayer>
-            </Viewport>
-            <SelectionBox />
-            {(panel || controls || nodeToolbar || children) && (
-              <div className="fn-overlay">
-                {panel ? <Panel /> : null}
-                {controls ? <Controls /> : null}
-                {nodeToolbar ? <DefaultNodeToolbarSlot /> : null}
-                {children}
-              </div>
-            )}
-          </div>
-        </ThemeContext.Provider>
+        <EditorOptionsContext.Provider value={editorOptions}>
+          <ThemeContext.Provider value={theme}>
+            <HotkeyBridge hotkeys={hotkeys} />
+            <div className={`fn-root fn-theme-${theme}${className ? ` ${className}` : ""}`}>
+              <Viewport contextMenu={contextMenu}>
+                <EdgeLayer />
+                <WorldLayer>
+                  <NodeLayer />
+                  <AlignmentGuidesLayer />
+                </WorldLayer>
+              </Viewport>
+              <SelectionBox />
+              {(panel || controls || nodeToolbar || children) && (
+                <div className="fn-overlay">
+                  {panel ? <Panel /> : null}
+                  {controls ? <Controls /> : null}
+                  {nodeToolbar ? <DefaultNodeToolbarSlot /> : null}
+                  {children}
+                </div>
+              )}
+            </div>
+          </ThemeContext.Provider>
+        </EditorOptionsContext.Provider>
       </NodeRegistryContext.Provider>
     </StoreContext.Provider>
   );

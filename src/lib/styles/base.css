@@ -100,6 +100,30 @@
   background-position: var(--fn-grid-offset-x) var(--fn-grid-offset-y);
 }
 
+/* SVG-pattern grid (used when `<FastNode gridSize={…}>` is set). The
+   container above paints no background; the pattern dots are themed via
+   `--fn-bg-grid-dot`. */
+.fn-grid--svg {
+  background: none;
+}
+.fn-grid__dot {
+  fill: var(--fn-bg-grid-dot);
+}
+
+/* ------- Alignment guides (smart-snap lines while dragging) ------- */
+
+.fn-align-guides {
+  /* svg lives inside .fn-world (transformed by the viewport) so guides
+     stay glued to world coords. The SVG itself takes no space. */
+}
+.fn-align-guides__line {
+  stroke: var(--fn-align-guide, var(--fn-edge-selected, #4d9cff));
+  stroke-linecap: round;
+  pointer-events: none;
+  /* slightly translucent so guides don't hide selected node edges */
+  opacity: 0.85;
+}
+
 .fn-world {
   position: absolute;
   top: 0;

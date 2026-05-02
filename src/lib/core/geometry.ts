@@ -1,5 +1,41 @@
 import type { Port, Rect, Size, Viewport, XY } from "./types";
 
+/** Grid sizing prop accepted by `<FastNode>` and helpers. */
+export type GridSize = number | { x: number; y: number } | false;
+
+/** Resolve the union form into a concrete `{x,y}` step, or `null` when the
+ *  grid is disabled (`false`, `0`, or non-finite). Lets call sites avoid
+ *  re-checking the union shape. */
+export function normalizeGridSize(g: GridSize | undefined): { x: number; y: number } | null {
+  if (g === false || g === undefined || g === null) return null;
+  if (typeof g === "number") {
+    if (!Number.isFinite(g) || g <= 0) return null;
+    return { x: g, y: g };
+  }
+  const x = Number.isFinite(g.x) && g.x > 0 ? g.x : 0;
+  const y = Number.isFinite(g.y) && g.y > 0 ? g.y : 0;
+  if (x === 0 && y === 0) return null;
+  return { x: x || y, y: y || x };
+}
+
+/** Snap a point to the nearest grid intersection. `step` may be a uniform
+ *  scalar or a per-axis pair. A non-positive step on either axis disables
+ *  snapping along that axis. */
+export function snapToGrid(p: XY, step: number | { x: number; y: number }): XY {
+  const sx = typeof step === "number" ? step : step.x;
+  const sy = typeof step === "number" ? step : step.y;
+  return {
+    x: sx > 0 ? Math.round(p.x / sx) * sx : p.x,
+    y: sy > 0 ? Math.round(p.y / sy) * sy : p.y,
+  };
+}
+
+/** Snap delta along a single axis to the nearest grid step. */
+export function snapDelta(delta: number, step: number): number {
+  if (!(step > 0)) return delta;
+  return Math.round(delta / step) * step;
+}
+
 /** screen coords → world coords given viewport */
 export function screenToWorld(p: XY, vp: Viewport): XY {
   return {
@@ -313,4 +349,142 @@ function segmentsIntersect(a: XY, b: XY, c: XY, d: XY): boolean {
 
 function cross(o: XY, p1: XY, p2: XY): number {
   return (p1.x - o.x) * (p2.y - o.y) - (p1.y - o.y) * (p2.x - o.x);
+}
+
+// ---------------------------------------------------------------------------
+// Alignment guides (Figma-style)
+// ---------------------------------------------------------------------------
+
+/** A single alignment guide line, in world coords. Vertical guides have a
+ *  constant `x`; horizontal guides a constant `y`. The span describes how
+ *  far the guide should be drawn (min..max along the perpendicular axis). */
+export type AlignmentGuide =
+  | { axis: "x"; x: number; min: number; max: number; kind: AlignmentKind }
+  | { axis: "y"; y: number; min: number; max: number; kind: AlignmentKind };
+
+export type AlignmentKind = "edge-start" | "edge-end" | "center";
+
+/** Result of running the alignment-detection pass during a drag. */
+export type AlignmentResult = {
+  /** Axis-correction in world units. Apply by adding to the candidate rect. */
+  delta: XY;
+  /** Guides that should be drawn while dragging. Empty when nothing aligns. */
+  guides: AlignmentGuide[];
+};
+
+/** Vertical (x-axis) alignment candidates for a rect: left, center, right. */
+function xLines(r: Rect): { value: number; kind: AlignmentKind }[] {
+  return [
+    { value: r.x, kind: "edge-start" },
+    { value: r.x + r.width / 2, kind: "center" },
+    { value: r.x + r.width, kind: "edge-end" },
+  ];
+}
+
+/** Horizontal (y-axis) alignment candidates for a rect: top, middle, bottom. */
+function yLines(r: Rect): { value: number; kind: AlignmentKind }[] {
+  return [
+    { value: r.y, kind: "edge-start" },
+    { value: r.y + r.height / 2, kind: "center" },
+    { value: r.y + r.height, kind: "edge-end" },
+  ];
+}
+
+/**
+ * Detect alignment between a moving rect and a list of stationary rects.
+ *
+ * Picks the closest neighbor edge / center on each axis (within `tolerance`
+ * world units) and returns the snap correction + every guide line that ties.
+ * Ties on the same axis are kept so multi-line guides render naturally
+ * (Figma shows every neighbor that lines up at the same coordinate).
+ *
+ * `tolerance` is in world units — callers should divide their screen
+ * tolerance by the current viewport zoom before calling.
+ */
+export function detectAlignment(moving: Rect, others: Rect[], tolerance: number): AlignmentResult {
+  if (tolerance <= 0 || others.length === 0) return { delta: { x: 0, y: 0 }, guides: [] };
+
+  const movingX = xLines(moving);
+  const movingY = yLines(moving);
+
+  let bestDX = Infinity;
+  let chosenDX = 0;
+  // delay collecting guides until we know the chosen target, so we can
+  // include every neighbor that ties on that exact target value.
+  let chosenXValue: number | null = null;
+  let chosenXKind: AlignmentKind = "edge-start";
+
+  for (const other of others) {
+    for (const m of movingX) {
+      for (const o of xLines(other)) {
+        const d = o.value - m.value;
+        const ad = Math.abs(d);
+        if (ad <= tolerance && ad < bestDX) {
+          bestDX = ad;
+          chosenDX = d;
+          chosenXValue = o.value;
+          chosenXKind = m.kind;
+        }
+      }
+    }
+  }
+
+  let bestDY = Infinity;
+  let chosenDY = 0;
+  let chosenYValue: number | null = null;
+  let chosenYKind: AlignmentKind = "edge-start";
+
+  for (const other of others) {
+    for (const m of movingY) {
+      for (const o of yLines(other)) {
+        const d = o.value - m.value;
+        const ad = Math.abs(d);
+        if (ad <= tolerance && ad < bestDY) {
+          bestDY = ad;
+          chosenDY = d;
+          chosenYValue = o.value;
+          chosenYKind = m.kind;
+        }
+      }
+    }
+  }
+
+  const guides: AlignmentGuide[] = [];
+
+  if (chosenXValue !== null) {
+    // span: union of moving rect (post-snap) and every neighbor whose x-line ties
+    let min = moving.y + chosenDY;
+    let max = moving.y + moving.height + chosenDY;
+    for (const other of others) {
+      for (const o of xLines(other)) {
+        if (Math.abs(o.value - chosenXValue) < 1e-6) {
+          if (other.y < min) min = other.y;
+          if (other.y + other.height > max) max = other.y + other.height;
+        }
+      }
+    }
+    guides.push({ axis: "x", x: chosenXValue, min, max, kind: chosenXKind });
+  }
+
+  if (chosenYValue !== null) {
+    let min = moving.x + chosenDX;
+    let max = moving.x + moving.width + chosenDX;
+    for (const other of others) {
+      for (const o of yLines(other)) {
+        if (Math.abs(o.value - chosenYValue) < 1e-6) {
+          if (other.x < min) min = other.x;
+          if (other.x + other.width > max) max = other.x + other.width;
+        }
+      }
+    }
+    guides.push({ axis: "y", y: chosenYValue, min, max, kind: chosenYKind });
+  }
+
+  return {
+    delta: {
+      x: chosenXValue !== null ? chosenDX : 0,
+      y: chosenYValue !== null ? chosenDY : 0,
+    },
+    guides,
+  };
 }

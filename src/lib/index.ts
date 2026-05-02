@@ -52,6 +52,8 @@ export type { Selection } from "./hooks/useSelection";
 export type { HotkeyHandler, HotkeyMap, HotkeysOption } from "./hooks/useHotkeys";
 export type { CenterTarget, FitViewOpts, ZoomOpts } from "./core/store";
 export type { ClipboardEnvelopeV1, ClipboardPayload } from "./core/clipboard";
+export { detectAlignment, normalizeGridSize, snapDelta, snapToGrid } from "./core/geometry";
+export type { AlignmentGuide, AlignmentKind, AlignmentResult, GridSize } from "./core/geometry";
 
 export type {
   Connection,
