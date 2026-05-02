@@ -8,7 +8,16 @@ export type InteractionMode =
   | { type: "panning"; start: XY; viewportStart: Viewport }
   | { type: "dragging"; ids: string[]; start: XY; origins: Record<string, XY> }
   | { type: "selecting"; start: XY; current: XY }
-  | { type: "connecting"; source: string; sourcePort?: string; current: XY };
+  | {
+      type: "connecting";
+      source: string;
+      sourcePort?: string;
+      sourceType?: string;
+      /** anchor of the source port in world coords */
+      from: XY;
+      /** current pointer position in world coords */
+      current: XY;
+    };
 
 export type FlowState = {
   nodes: FlowNode[];
@@ -30,6 +39,7 @@ export type FlowState = {
   removeNodes: (ids: string[]) => void;
   updateNodePosition: (id: string, position: XY, coalesceKey?: string) => void;
   selectNodes: (ids: string[], additive?: boolean) => void;
+  selectEdges: (ids: string[], additive?: boolean) => void;
   selectAll: () => void;
   clearSelection: () => void;
   addEdge: (edge: FlowEdge) => void;
@@ -144,6 +154,22 @@ export const createFlowStore = (init?: {
           }
           if (!additive) {
             for (const e of s.edges) e.selected = false;
+          }
+        }),
+
+      selectEdges: (ids, additive) =>
+        // edge selection mirrors selectNodes — not pushed to history
+        set((s) => {
+          const sel = new Set(ids);
+          for (const e of s.edges) {
+            if (additive) {
+              if (sel.has(e.id)) e.selected = true;
+            } else {
+              e.selected = sel.has(e.id);
+            }
+          }
+          if (!additive) {
+            for (const n of s.nodes) n.selected = false;
           }
         }),
 

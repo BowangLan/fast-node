@@ -2,6 +2,7 @@ import { Link, NavLink, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Index from "./routes/Index";
 import ExamplesIndex from "./routes/ExamplesIndex";
+import ConnectAndDelete from "./routes/examples/ConnectAndDelete";
 import CustomNodeKind from "./routes/examples/CustomNodeKind";
 import ControlledFlow from "./routes/examples/ControlledFlow";
 import PaletteAndToolbar from "./routes/examples/PaletteAndToolbar";
@@ -15,6 +16,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/examples" element={<ExamplesIndex />} />
+          <Route path="/examples/connect-and-delete" element={<ConnectAndDelete />} />
           <Route path="/examples/custom-node-kind" element={<CustomNodeKind />} />
           <Route path="/examples/controlled-flow" element={<ControlledFlow />} />
           <Route path="/examples/palette-and-toolbar" element={<PaletteAndToolbar />} />

@@ -8,6 +8,7 @@ export type EditorApi = {
   removeEdges: (ids: string[]) => void;
   connect: (c: Connection) => void;
   selectNodes: (ids: string[], additive?: boolean) => void;
+  selectEdges: (ids: string[], additive?: boolean) => void;
   selectAll: () => void;
   clearSelection: () => void;
   undo: () => void;
@@ -27,6 +28,7 @@ export function useEditor(): EditorApi {
     removeEdges: (ids) => store.getState().removeEdges(ids),
     connect: (c) => store.getState().connect(c),
     selectNodes: (ids, additive) => store.getState().selectNodes(ids, additive),
+    selectEdges: (ids, additive) => store.getState().selectEdges(ids, additive),
     selectAll: () => store.getState().selectAll(),
     clearSelection: () => store.getState().clearSelection(),
     undo: () => store.getState().undo(),

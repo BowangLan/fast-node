@@ -2,6 +2,12 @@ import { Link } from "react-router-dom";
 
 const EXAMPLES = [
   {
+    slug: "connect-and-delete",
+    title: "Connect + delete edges",
+    blurb:
+      "Drag from out → in ports to wire nodes. Type-checked. Click an edge to select; ⌫ to delete.",
+  },
+  {
     slug: "custom-node-kind",
     title: "Custom node kind",
     blurb: "A 'task' node with a status badge that advances when you click Run.",

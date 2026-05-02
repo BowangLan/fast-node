@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { drawBezier, nodeRect, portPosition, sideAxis } from "../core/geometry";
 import type { FlowEdge, FlowNode, Port } from "../core/types";
+import { getNodePorts, useNodeRegistry } from "../nodes/registry";
 import { useFlowStore } from "./context";
 
 /**
@@ -10,6 +11,7 @@ import { useFlowStore } from "./context";
  */
 export function EdgeLayer() {
   const store = useFlowStore();
+  const registry = useNodeRegistry();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -31,10 +33,15 @@ export function EdgeLayer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // redraw whenever nodes/edges/viewport change
+  // redraw whenever nodes/edges/viewport/interaction change
   useEffect(() => {
     return store.subscribe((s, prev) => {
-      if (s.nodes !== prev.nodes || s.edges !== prev.edges || s.viewport !== prev.viewport) {
+      if (
+        s.nodes !== prev.nodes ||
+        s.edges !== prev.edges ||
+        s.viewport !== prev.viewport ||
+        s.interaction !== prev.interaction
+      ) {
         drawAll();
       }
     });
@@ -53,7 +60,7 @@ export function EdgeLayer() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const { nodes, edges, viewport } = store.getState();
+    const { nodes, edges, viewport, interaction } = store.getState();
     const dpr = window.devicePixelRatio || 1;
     ctx.save();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -71,7 +78,7 @@ export function EdgeLayer() {
       const src = byId.get(edge.source);
       const dst = byId.get(edge.target);
       if (!src || !dst) continue;
-      const ends = endpointsFor(src, dst, edge);
+      const ends = endpointsFor(src, dst, edge, registry);
       if (!ends) continue;
 
       ctx.beginPath();
@@ -79,6 +86,17 @@ export function EdgeLayer() {
       ctx.lineWidth = (edge.selected ? 2.5 : 1.5) / viewport.zoom;
       ctx.strokeStyle = edge.selected ? styles.edgeSelected : styles.edge;
       ctx.stroke();
+    }
+
+    // ghost edge while connecting
+    if (interaction.type === "connecting") {
+      ctx.beginPath();
+      drawBezier(ctx, interaction.from, "h", interaction.current, "h");
+      ctx.lineWidth = 1.5 / viewport.zoom;
+      ctx.strokeStyle = styles.edgeSelected;
+      ctx.setLineDash([6 / viewport.zoom, 4 / viewport.zoom]);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     ctx.restore();
@@ -101,9 +119,16 @@ function getStyles() {
   };
 }
 
-function endpointsFor(src: FlowNode, dst: FlowNode, edge: FlowEdge) {
-  const sPort = findPort(src, edge.sourcePort, "out");
-  const tPort = findPort(dst, edge.targetPort, "in");
+function endpointsFor(
+  src: FlowNode,
+  dst: FlowNode,
+  edge: FlowEdge,
+  registry: ReturnType<typeof useNodeRegistry>,
+) {
+  const srcPorts = getNodePorts(src, registry);
+  const dstPorts = getNodePorts(dst, registry);
+  const sPort = findPort(srcPorts, edge.sourcePort, "out");
+  const tPort = findPort(dstPorts, edge.targetPort, "in");
 
   // fall back to right-side of source / left-side of target if no ports declared
   const sr = nodeRect(src);
@@ -115,8 +140,8 @@ function endpointsFor(src: FlowNode, dst: FlowNode, edge: FlowEdge) {
   return { a, b, aSide, bSide } as const;
 }
 
-function findPort(node: FlowNode, id: string | undefined, dir: "in" | "out"): Port | undefined {
-  if (!node.ports) return undefined;
-  if (id) return node.ports.find((p) => p.id === id);
-  return node.ports.find((p) => p.direction === dir);
+function findPort(ports: Port[], id: string | undefined, dir: "in" | "out"): Port | undefined {
+  if (!ports.length) return undefined;
+  if (id) return ports.find((p) => p.id === id);
+  return ports.find((p) => p.direction === dir);
 }

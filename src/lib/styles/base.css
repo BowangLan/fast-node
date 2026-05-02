@@ -162,16 +162,36 @@
   border: 2px solid var(--fn-port-border);
   pointer-events: auto;
   cursor: crosshair;
+  box-sizing: border-box;
+  z-index: 2;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    background 80ms ease;
 }
-.fn-port--in {
-  left: calc(var(--fn-port-size) * -0.5 - 1px);
-  top: 50%;
-  transform: translateY(-50%);
+
+/* expand the hit-target invisibly so a 10px dot has a 16px grab area */
+.fn-port::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
 }
-.fn-port--out {
-  right: calc(var(--fn-port-size) * -0.5 - 1px);
-  top: 50%;
-  transform: translateY(-50%);
+
+.fn-port:hover,
+.fn-port.is-source {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fn-port-bg) 35%, transparent);
+}
+
+/* highlight valid drop targets while connecting */
+.fn-port.is-valid-target {
+  background: var(--fn-edge-selected);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fn-edge-selected) 30%, transparent);
+}
+
+/* dim ineligible ports while connecting (in-direction only — out is always source) */
+.fn-port.is-connecting:not(.is-source):not(.is-valid-target).fn-port--in {
+  opacity: 0.35;
 }
 
 .fn-sticky-node {

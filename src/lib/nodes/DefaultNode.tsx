@@ -11,8 +11,6 @@ export function DefaultNode({ node }: NodeRenderProps<DefaultNodeData>) {
     <div className="fn-default-node">
       <div className="fn-default-node__title">{data.label ?? "Untitled"}</div>
       {data.description && <div className="fn-default-node__desc">{data.description}</div>}
-      <span className="fn-port fn-port--in" data-fn-port="in" />
-      <span className="fn-port fn-port--out" data-fn-port="out" />
     </div>
   );
 }
