@@ -3,8 +3,10 @@ import { createFlowStore } from "../core/store";
 import type { FlowEdge, FlowNode, Viewport as ViewportState } from "../core/types";
 import { useHotkeys, type HotkeysOption } from "../hooks/useHotkeys";
 import { NodeRegistryContext, defaultRegistry, type NodeRegistry } from "../nodes/registry";
+import { Controls } from "./Controls";
 import { EdgeLayer } from "./EdgeLayer";
 import { NodeLayer } from "./NodeLayer";
+import { Panel } from "./Panel";
 import { SelectionBox } from "./SelectionBox";
 import { StoreContext } from "./context";
 import { Viewport, WorldLayer } from "./Viewport";
@@ -31,6 +33,20 @@ export type FastNodeProps = {
    * `.fn-root` element so they sit outside the pannable surface.
    */
   children?: ReactNode;
+  /**
+   * Render the default `<Controls/>` (zoom in/out, fit, reset) anchored to
+   * the bottom-right of the editor. Pass `true` for the default placement,
+   * `false` (the default) to omit. For custom placement, mount `<Controls/>`
+   * as a child instead.
+   */
+  controls?: boolean;
+  /**
+   * Render the default `<Panel/>` (undo/redo, fit, zoom %, selection
+   * summary) anchored to the top-left. Pass `true` for the default
+   * placement, `false` (the default) to omit. For custom placement or extra
+   * tools, mount `<Panel/>` as a child instead.
+   */
+  panel?: boolean;
   /** subscribe to changes */
   onNodesChange?: (nodes: FlowNode[]) => void;
   onEdgesChange?: (edges: FlowEdge[]) => void;
@@ -45,6 +61,8 @@ export function FastNode({
   theme = "dark",
   hotkeys = "default",
   children,
+  controls = false,
+  panel = false,
   onNodesChange,
   onEdgesChange,
 }: FastNodeProps) {
@@ -88,7 +106,13 @@ export function FastNode({
             </WorldLayer>
           </Viewport>
           <SelectionBox />
-          {children ? <div className="fn-overlay">{children}</div> : null}
+          {(panel || controls || children) && (
+            <div className="fn-overlay">
+              {panel ? <Panel /> : null}
+              {controls ? <Controls /> : null}
+              {children}
+            </div>
+          )}
         </div>
       </NodeRegistryContext.Provider>
     </StoreContext.Provider>

@@ -240,3 +240,108 @@
   border-radius: 2px;
   z-index: 1000;
 }
+
+/* ------- Controls + Panel chrome (overlay-anchored) ------- */
+
+.fn-controls,
+.fn-panel {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--fn-node-bg);
+  border: 1px solid var(--fn-node-border);
+  border-radius: 8px;
+  box-shadow: var(--fn-node-shadow);
+  color: var(--fn-fg);
+  z-index: 3;
+  pointer-events: auto;
+  font:
+    12px/1.2 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.fn-controls--top-left,
+.fn-panel--top-left {
+  top: 12px;
+  left: 12px;
+}
+.fn-controls--top-right,
+.fn-panel--top-right {
+  top: 12px;
+  right: 12px;
+}
+.fn-controls--bottom-left,
+.fn-panel--bottom-left {
+  bottom: 12px;
+  left: 12px;
+}
+.fn-controls--bottom-right,
+.fn-panel--bottom-right {
+  bottom: 12px;
+  right: 12px;
+}
+
+.fn-controls__btn,
+.fn-panel__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background 80ms ease,
+    border-color 80ms ease,
+    color 80ms ease;
+}
+.fn-controls__btn:hover:not(:disabled),
+.fn-panel__btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fn-fg) 10%, transparent);
+  border-color: var(--fn-node-border);
+}
+.fn-controls__btn:active:not(:disabled),
+.fn-panel__btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--fn-fg) 16%, transparent);
+}
+.fn-controls__btn:disabled,
+.fn-panel__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fn-controls {
+  flex-direction: column;
+}
+
+.fn-panel {
+  padding: 4px 6px;
+}
+.fn-panel__divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 4px;
+  background: var(--fn-node-border);
+}
+.fn-panel__zoom {
+  font-variant-numeric: tabular-nums;
+  color: var(--fn-fg-muted);
+  padding: 0 6px;
+  min-width: 38px;
+  text-align: center;
+}
+.fn-panel__summary {
+  color: var(--fn-fg-muted);
+  padding: 0 6px;
+  white-space: nowrap;
+}

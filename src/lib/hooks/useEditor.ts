@@ -1,6 +1,7 @@
 import { useFlowStore } from "../render/context";
 import type { ClipboardPayload } from "../core/clipboard";
-import type { Connection, FlowEdge, FlowNode, Viewport, XY } from "../core/types";
+import type { CenterTarget, FitViewOpts, ZoomOpts } from "../core/store";
+import type { Connection, FlowEdge, FlowNode, Rect, Viewport, XY } from "../core/types";
 
 export type EditorApi = {
   addNode: (node: FlowNode) => void;
@@ -28,6 +29,19 @@ export type EditorApi = {
   canRedo: () => boolean;
   setViewport: (v: Viewport) => void;
   panTo: (target: XY) => void;
+  /** Frame all nodes (or a subset by id) inside the viewport with optional
+   *  padding. No-op when nothing is fittable or the container has not laid
+   *  out yet. */
+  fitView: (opts?: FitViewOpts) => void;
+  /** Frame a world-space rect inside the viewport. */
+  zoomTo: (rect: Rect, opts?: ZoomOpts) => void;
+  /** Center on a node id or world-space point at the current zoom level. */
+  center: (target: CenterTarget, opts?: ZoomOpts) => void;
+  /** Step zoom up/down around the container center. */
+  zoomIn: (opts?: ZoomOpts) => void;
+  zoomOut: (opts?: ZoomOpts) => void;
+  /** Reset the viewport to identity (`{ x: 0, y: 0, zoom: 1 }`). */
+  resetView: (opts?: ZoomOpts) => void;
 };
 
 export function useEditor(): EditorApi {
@@ -54,5 +68,11 @@ export function useEditor(): EditorApi {
       const { viewport } = store.getState();
       store.getState().setViewport({ ...viewport, x: -target.x, y: -target.y });
     },
+    fitView: (opts) => store.getState().fitView(opts),
+    zoomTo: (rect, opts) => store.getState().zoomTo(rect, opts),
+    center: (target, opts) => store.getState().center(target, opts),
+    zoomIn: (opts) => store.getState().zoomIn(opts),
+    zoomOut: (opts) => store.getState().zoomOut(opts),
+    resetView: (opts) => store.getState().resetView(opts),
   };
 }

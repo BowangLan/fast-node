@@ -7,6 +7,7 @@ import CustomNodeKind from "./routes/examples/CustomNodeKind";
 import ControlledFlow from "./routes/examples/ControlledFlow";
 import PaletteAndToolbar from "./routes/examples/PaletteAndToolbar";
 import ShortcutsAndClipboard from "./routes/examples/ShortcutsAndClipboard";
+import ViewportControls from "./routes/examples/ViewportControls";
 import Whiteboard from "./routes/examples/Whiteboard";
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/examples/controlled-flow" element={<ControlledFlow />} />
           <Route path="/examples/palette-and-toolbar" element={<PaletteAndToolbar />} />
           <Route path="/examples/shortcuts-and-clipboard" element={<ShortcutsAndClipboard />} />
+          <Route path="/examples/viewport-controls" element={<ViewportControls />} />
           <Route path="/examples/whiteboard" element={<Whiteboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

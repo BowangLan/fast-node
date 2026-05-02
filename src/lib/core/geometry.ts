@@ -1,4 +1,4 @@
-import type { Port, Rect, Viewport, XY } from "./types";
+import type { Port, Rect, Size, Viewport, XY } from "./types";
 
 /** screen coords → world coords given viewport */
 export function screenToWorld(p: XY, vp: Viewport): XY {
@@ -54,6 +54,75 @@ export function nodeRect(node: { position: XY; width?: number; height?: number }
     y: node.position.y,
     width: node.width ?? DEFAULT_NODE_W,
     height: node.height ?? DEFAULT_NODE_H,
+  };
+}
+
+/**
+ * Compute the axis-aligned bounding rect that encloses the given nodes.
+ * Returns `null` when the input is empty (callers must decide what to do —
+ * fitView falls back to a reset). Each node uses `nodeRect` so unmeasured
+ * nodes contribute their default placeholder size.
+ */
+export function nodesBounds(
+  nodes: { position: XY; width?: number; height?: number }[],
+): Rect | null {
+  if (!nodes.length) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const node of nodes) {
+    const r = nodeRect(node);
+    if (r.x < minX) minX = r.x;
+    if (r.y < minY) minY = r.y;
+    if (r.x + r.width > maxX) maxX = r.x + r.width;
+    if (r.y + r.height > maxY) maxY = r.y + r.height;
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** Inflate a rect by a uniform `pad` on every side. Pad may be negative. */
+export function padRect(rect: Rect, pad: number): Rect {
+  return {
+    x: rect.x - pad,
+    y: rect.y - pad,
+    width: rect.width + pad * 2,
+    height: rect.height + pad * 2,
+  };
+}
+
+/**
+ * Compute the viewport that frames `world` rect inside the given screen-space
+ * `container` size. Honors min/max zoom (defaults match `clampZoom`).
+ *
+ * - When `world` has zero area on either axis, falls back to `1` zoom and
+ *   centers the rect's center in the container.
+ * - When the container has zero area, returns the input viewport unchanged
+ *   (caller likely hit a layout race; safer than producing NaN).
+ */
+export function viewportForRect(
+  world: Rect,
+  container: Size,
+  opts?: { minZoom?: number; maxZoom?: number },
+): Viewport {
+  const minZoom = opts?.minZoom ?? 0.1;
+  const maxZoom = opts?.maxZoom ?? 4;
+  if (container.width <= 0 || container.height <= 0) {
+    return { x: 0, y: 0, zoom: 1 };
+  }
+  let zoom: number;
+  if (world.width <= 0 || world.height <= 0) {
+    zoom = 1;
+  } else {
+    zoom = Math.min(container.width / world.width, container.height / world.height);
+  }
+  zoom = Math.min(maxZoom, Math.max(minZoom, zoom));
+  const cx = world.x + world.width / 2;
+  const cy = world.y + world.height / 2;
+  return {
+    zoom,
+    x: container.width / 2 - cx * zoom,
+    y: container.height / 2 - cy * zoom,
   };
 }
 

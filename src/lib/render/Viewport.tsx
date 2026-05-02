@@ -33,6 +33,24 @@ export function Viewport({ children }: { children: ReactNode }) {
     additive: boolean;
   } | null>(null);
 
+  // measure container — fitView/zoomTo/center need screen-space dims
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const sync = () => {
+      const r = el.getBoundingClientRect();
+      const cur = store.getState().containerSize;
+      if (cur.width !== r.width || cur.height !== r.height) {
+        store.getState().setContainerSize({ width: r.width, height: r.height });
+      }
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [store]);
+
   // wheel: pan vs zoom (figma-style)
   useEffect(() => {
     const el = rootRef.current;

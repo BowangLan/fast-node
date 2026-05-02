@@ -8,8 +8,16 @@ import {
   rewritePayloadIds,
   setMemoryClipboard,
 } from "./clipboard";
+import { clampZoom, nodesBounds, padRect, viewportForRect } from "./geometry";
 import { History, type Snapshot } from "./history";
-import type { Connection, FlowEdge, FlowNode, Size, Viewport, XY } from "./types";
+import type { Connection, FlowEdge, FlowNode, Rect, Size, Viewport, XY } from "./types";
+
+export type ZoomOpts = { animate?: boolean };
+export type FitViewOpts = { padding?: number; nodes?: string[]; animate?: boolean };
+export type CenterTarget = string | XY;
+export const DEFAULT_FIT_PADDING = 48;
+export const ZOOM_STEP = 1.2;
+export const DEFAULT_ZOOM = 1;
 
 export type InteractionMode =
   | { type: "idle" }
@@ -34,6 +42,10 @@ export type FlowState = {
   interaction: InteractionMode;
   /** measured node sizes keyed by id (set by NodeLayer via ResizeObserver) */
   sizes: Record<string, Size>;
+  /** measured viewport container size in screen px. Set by `<Viewport/>` via
+   *  ResizeObserver. Used by fitView / zoomTo / center math; falls back to
+   *  zero (no-op viewport math) until layout settles. */
+  containerSize: Size;
 
   // ---- pure setters ----
   setNodes: (nodes: FlowNode[]) => void;
@@ -41,6 +53,7 @@ export type FlowState = {
   setViewport: (vp: Viewport) => void;
   setInteraction: (mode: InteractionMode) => void;
   setNodeSize: (id: string, size: Size) => void;
+  setContainerSize: (size: Size) => void;
 
   // ---- mutators that emit history ----
   addNode: (node: FlowNode) => void;
@@ -53,6 +66,22 @@ export type FlowState = {
   addEdge: (edge: FlowEdge) => void;
   removeEdges: (ids: string[]) => void;
   connect: (c: Connection) => void;
+
+  // ---- viewport controls ----
+  /** Frame all nodes (or a subset by id) inside the viewport. Resolves
+   *  silently when there is nothing to fit or container size is unknown. */
+  fitView: (opts?: FitViewOpts) => void;
+  /** Frame an arbitrary world-space rect inside the viewport. */
+  zoomTo: (rect: Rect, opts?: ZoomOpts) => void;
+  /** Center the viewport on a node (by id) or world-space point at the
+   *  current zoom level. */
+  center: (target: CenterTarget, opts?: ZoomOpts) => void;
+  /** Multiply current zoom by ZOOM_STEP, anchoring the container center. */
+  zoomIn: (opts?: ZoomOpts) => void;
+  /** Divide current zoom by ZOOM_STEP, anchoring the container center. */
+  zoomOut: (opts?: ZoomOpts) => void;
+  /** Reset viewport to identity ({ x: 0, y: 0, zoom: 1 }). */
+  resetView: (opts?: ZoomOpts) => void;
 
   // ---- clipboard ----
   /** Copy the current selection (nodes + internal edges) to the system
@@ -80,12 +109,59 @@ export type FlowState = {
 };
 
 const initialViewport: Viewport = { x: 0, y: 0, zoom: 1 };
+const ANIMATION_MS = 150;
 
 function snapshot(s: FlowState): Snapshot {
   return {
     nodes: structuredClone(s.nodes),
     edges: structuredClone(s.edges),
   };
+}
+
+/** Zoom toward a screen-space pivot, clamped. Mirrors `zoomAt` from
+ *  geometry.ts but kept inline so the store doesn't take a circular import. */
+function zoomAtPoint(vp: Viewport, pivot: XY, nextZoom: number): Viewport {
+  const z = clampZoom(nextZoom);
+  const worldX = (pivot.x - vp.x) / vp.zoom;
+  const worldY = (pivot.y - vp.y) / vp.zoom;
+  return {
+    zoom: z,
+    x: pivot.x - worldX * z,
+    y: pivot.y - worldY * z,
+  };
+}
+
+type Getter = () => FlowState;
+
+/**
+ * Apply a target viewport. When `animate` is true and rAF is available we
+ * lerp from the current viewport over `ANIMATION_MS` (~150ms); otherwise we
+ * snap immediately. Each tick is a `setViewport` call so existing selectors
+ * react naturally.
+ */
+function animateViewport(get: Getter, target: Viewport, animate?: boolean): void {
+  if (!animate || typeof requestAnimationFrame === "undefined") {
+    get().setViewport(target);
+    return;
+  }
+  const start = { ...get().viewport };
+  const t0 = performance.now();
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - t0) / ANIMATION_MS);
+    const e = easeOutCubic(t);
+    get().setViewport({
+      x: start.x + (target.x - start.x) * e,
+      y: start.y + (target.y - start.y) * e,
+      zoom: start.zoom + (target.zoom - start.zoom) * e,
+    });
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function easeOutCubic(t: number): number {
+  const u = 1 - t;
+  return 1 - u * u * u;
 }
 
 export const createFlowStore = (init?: {
@@ -101,6 +177,7 @@ export const createFlowStore = (init?: {
       viewport: init?.viewport ?? initialViewport,
       interaction: { type: "idle" },
       sizes: {},
+      containerSize: { width: 0, height: 0 },
       _history: history,
 
       setNodes: (nodes) =>
@@ -127,6 +204,10 @@ export const createFlowStore = (init?: {
             n.width = size.width;
             n.height = size.height;
           }
+        }),
+      setContainerSize: (size) =>
+        set((s) => {
+          s.containerSize = size;
         }),
 
       _commit: (_label, mutate, coalesceKey) => {
@@ -243,6 +324,77 @@ export const createFlowStore = (init?: {
             });
           }),
         ),
+
+      fitView: (opts) => {
+        const s = get();
+        const padding = opts?.padding ?? DEFAULT_FIT_PADDING;
+        const ids = opts?.nodes;
+        const pool = ids?.length ? s.nodes.filter((n) => ids.includes(n.id)) : s.nodes;
+        const bounds = nodesBounds(pool);
+        if (!bounds) return;
+        const padded = padRect(bounds, padding);
+        const container = s.containerSize;
+        if (container.width <= 0 || container.height <= 0) return;
+        const next = viewportForRect(padded, container);
+        animateViewport(get, next, opts?.animate);
+      },
+
+      zoomTo: (rect, opts) => {
+        const s = get();
+        const container = s.containerSize;
+        if (container.width <= 0 || container.height <= 0) return;
+        const next = viewportForRect(rect, container);
+        animateViewport(get, next, opts?.animate);
+      },
+
+      center: (target, opts) => {
+        const s = get();
+        const container = s.containerSize;
+        if (container.width <= 0 || container.height <= 0) return;
+        let world: XY | null = null;
+        if (typeof target === "string") {
+          const node = s.nodes.find((n) => n.id === target);
+          if (!node) return;
+          const w = node.width ?? 180;
+          const h = node.height ?? 60;
+          world = { x: node.position.x + w / 2, y: node.position.y + h / 2 };
+        } else {
+          world = target;
+        }
+        const z = s.viewport.zoom;
+        const next: Viewport = {
+          zoom: z,
+          x: container.width / 2 - world.x * z,
+          y: container.height / 2 - world.y * z,
+        };
+        animateViewport(get, next, opts?.animate);
+      },
+
+      zoomIn: (opts) => {
+        const s = get();
+        const container = s.containerSize;
+        const pivot = {
+          x: container.width / 2,
+          y: container.height / 2,
+        };
+        const next = zoomAtPoint(s.viewport, pivot, s.viewport.zoom * ZOOM_STEP);
+        animateViewport(get, next, opts?.animate);
+      },
+
+      zoomOut: (opts) => {
+        const s = get();
+        const container = s.containerSize;
+        const pivot = {
+          x: container.width / 2,
+          y: container.height / 2,
+        };
+        const next = zoomAtPoint(s.viewport, pivot, s.viewport.zoom / ZOOM_STEP);
+        animateViewport(get, next, opts?.animate);
+      },
+
+      resetView: (opts) => {
+        animateViewport(get, { x: 0, y: 0, zoom: DEFAULT_ZOOM }, opts?.animate);
+      },
 
       copy: async () => {
         const s = get();

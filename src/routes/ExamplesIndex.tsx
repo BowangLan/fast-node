@@ -28,6 +28,12 @@ const EXAMPLES = [
     blurb: "Default ⌘Z/⌘⇧Z/⌘A/⌘C/⌘V/⌘D/⌫/Esc bindings, with copy/paste/duplicate via useEditor.",
   },
   {
+    slug: "viewport-controls",
+    title: "Viewport controls + panel",
+    blurb:
+      "Programmatic fit/zoom/center via useEditor, with the built-in <Controls /> and <Panel /> chrome.",
+  },
+  {
     slug: "whiteboard",
     title: "Sticky-note whiteboard",
     blurb: "Light theme, just sticky notes — pan, drag, and type.",

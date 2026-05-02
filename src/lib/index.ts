@@ -1,6 +1,10 @@
 // public API
 export { FastNode } from "./render/Editor";
 export type { FastNodeProps } from "./render/Editor";
+export { Controls } from "./render/Controls";
+export type { ControlsPosition, ControlsProps } from "./render/Controls";
+export { Panel } from "./render/Panel";
+export type { PanelPosition, PanelProps } from "./render/Panel";
 
 export { defineNode, defaultRegistry } from "./nodes/registry";
 export type { NodeRegistry } from "./nodes/registry";
@@ -23,6 +27,7 @@ export {
 export type { EditorApi } from "./hooks/useEditor";
 export type { Selection } from "./hooks/useSelection";
 export type { HotkeyHandler, HotkeyMap, HotkeysOption } from "./hooks/useHotkeys";
+export type { CenterTarget, FitViewOpts, ZoomOpts } from "./core/store";
 export type { ClipboardEnvelopeV1, ClipboardPayload } from "./core/clipboard";
 
 export type {
